@@ -20,9 +20,29 @@
 #range button{font-size:14px;padding:8px 12px}
 #rangeError{color:#ae321c}
 tr.outside td{background:#edf0f4;color:#586475}
+
+#team,#checks{scroll-margin-top:180px}
+.tabs{display:flex;gap:6px;margin-top:20px;border-bottom:1px solid #d3dfeb}
+.tabs a{padding:10px 16px;color:#536881;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:#115952;border-color:#119e87}
+#team .tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#team input,#team select{font:inherit;border:1px solid #c3d2e0;background:white;color:#162944;border-radius:9px;padding:10px;width:auto;max-width:100%}
+#team input{flex:1;min-width:140px;text-align:left}
+#team td,#team th{text-align:left;white-space:normal;padding:12px}
+#team table{width:100%;min-width:0}
+#team td:nth-child(2){color:#45617c;font-variant-numeric:tabular-nums}
+#team tr:hover td{background:#edf9f6}
+#team[hidden],#checks[hidden]{display:none}
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
-<main><h1>Проверка скриншотов</h1>
+<main><div class="tabs"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a></div>
+<div id="team" hidden><h1>Состав</h1><section>
+<div class="tools"><input id="findPlayer" type="search" aria-label="Поиск игрока" placeholder="Имя или статик">
+<select id="rankFilter" aria-label="Ранг"><option value="">Все ранги</option></select>
+<small id="playerCount" aria-live="polite"></small></div>
+<table><thead><tr><th>Игрок</th><th>Статик</th><th>Ранг</th></tr></thead><tbody id="players"></tbody></table>
+<p id="noPlayers" hidden>Игроков не найдено. Проверьте имя или измените ранг.</p></section></div>
+<div id="checks"><h1>Проверка скриншотов</h1>
 <section><div class="flex"><label for="links"><b>Ссылки на папки и снимки</b></label><small>Google Диск · Яндекс Диск · Fotora · Pixsafe</small></div>
 <textarea id="links" rows="2" placeholder="Вставьте одну или несколько публичных ссылок"></textarea><div id="range"><b>Период зачёта</b>
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
@@ -35,7 +55,7 @@ tr.outside td{background:#edf0f4;color:#586475}
 <section class="results"><div class="head flex"><h2>Результаты</h2><div class="legend"><span><i class="day"></i>День</span><span><i class="lunch"></i>Обед</span><span><i class="night"></i>Ночь</span></div></div>
 <div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
-<dialog id="rates" aria-labelledby="rateTitle"><form id="rateForm">
+</div><dialog id="rates" aria-labelledby="rateTitle"><form id="rateForm">
 <div class="flex"><h2 id="rateTitle">Баллы за действие</h2><button type="button" class="subtle" id="close">Закрыть</button></div>
 <div class="hours viewOnly" id="hours"></div>
 <div class="schedule editOnly">
@@ -241,6 +261,36 @@ return {camera,action,date,clock,period,points};}
 
 
 const $=id=>document.getElementById(id), manual=new Map,cache=new Map
+const roster=[["Зав. Евгений Онегин", "5341", 11], ["З.З. Марат Варгенов", "85357", 10], ["З.З. Евгений Соколов", "118228", 10], ["З.З. Никита Уральский", "40485", 10], ["З.З. Валерия Белова", "36474", 10], ["Ксения Левакова", "8294", 9], ["Михаил Маршал", "133268", 9], ["Роман Чарский", "87280", 6], ["Александр Шишкин", "132062", 9], ["Ева Лисова", "128733", 6], ["Светлана Лютаева", "52502", 8], ["Алексей Пельменов", "127699", 9], ["Максим Ильин", "6626", 9], ["Василий Журкин", "10885", 9], ["Михаил Калашников", "11377", 9], ["Никита Жилин", "13486", 9], ["Алексей Ломов", "19649", 9], ["Михаил Мороз", "24311", 9], ["Максим Кадров", "64319", 9], ["Вячеслав Крышаев", "73330", 9], ["Игорь Наумов", "79885", 9], ["Костя Романов", "80922", 9], ["Данил Белый", "106196", 9], ["Олег Тиньков", "117293", 9], ["Ралан Миннеханов", "117962", 9], ["Дамир Сабиров", "119028", 9], ["Румата Жданович", "120803", 9], ["Таня Чай", "121084", 9], ["Павел Дуров", "121973", 9], ["Владислав Смирнов", "127755", 9], ["Павел Соколов", "128324", 9], ["Дмитрий Липаев", "3016", 8], ["Кирилл Фролов", "41604", 8], ["Анна Кондратьева", "121385", 8], ["Семён Семёнов", "125895", 8], ["Никита Маслин", "132233", 8], ["Сергей Громов", "19133", 8], ["Андрей Новиков", "24036", 7], ["Георгий Копов", "72292", 7], ["Максим Калинин", "120328", 7], ["Эдуард Суровый", "131146", 7], ["Алиса Максимова", "25235", 7], ["Макс Чекунец", "31768", 7], ["Михаил Волков", "47016", 6], ["Полина Саваева", "56571", 6], ["Александр Клепинин", "108265", 5], ["Александр Макеев", "129413", 5], ["Иван Петрович", "132828", 5], ["Ришат Хайруллин", "134137", 6], ["Аделина Султанова", "134382", 6], ["Диана Пукова", "136382", 6], ["Сергей Трифонов", "6519", 4], ["Иван Кузнецов", "113535", 6], ["Регина Солнцевская", "126682", 5], ["Олег Достовалов", "132835", 5], ["Виктор Пугач", "134480", 4], ["Клим Киреев", "136616", 6], ["Александр Грибоедов", "2045", 3], ["Михаил Лунаров", "3367", 4], ["Илья Спесивцев", "21558", 3], ["Эдуард Капталганов", "49137", 3], ["Кирилл Смирнов", "111111", 3], ["Василий Наливайко", "111339", 3], ["Сергей Первенцев", "123165", 4], ["Максим Первенцев", "128832", 4], ["Илья Первенцев", "130928", 4], ["Юрий Варфаламеев", "134323", 4], ["Вадим Волков", "135677", 3], ["Владимир Гаврилов", "136769", 3], ["Леха Хасанов", "137365", 3], ["Хати Первенцов", "133867", 3], ["Данил Соколов", "131658", 4], ["Роман Петров", "113719", 3], ["Александр Громов", "90512", 4], ["Инна Дубовская", "54171", 5], ["Елена Смирнова", "135519", 5], ["Денис Глухарев", "137562", 4], ["Влад Жуков", "136864", 3], ["Иван Черных", "5137", 3]]
+for(const rank of [...new Set(roster.map(r=>r[2]))].sort((a,b)=>b-a))$('rankFilter').add(new Option('Ранг '+rank,rank))
+function showPlayers(){
+ const norm=x=>x.toLowerCase().replaceAll('ё','е').trim()
+ const search=norm($('findPlayer').value).replace(/^#/,'')
+ const rank=$('rankFilter').value
+ const body=$('players')
+ body.replaceChildren()
+ for(const [name,id,n] of roster){
+  if(rank&&String(n)!==rank)continue
+  if(!norm(name).includes(search)&&!id.includes(search))continue
+  const row=body.insertRow()
+  for(const value of [name,'#'+id,n])row.insertCell().textContent=value
+ }
+ $('playerCount').textContent=body.rows.length+' из '+roster.length
+ $('noPlayers').hidden=!!body.rows.length
+}
+$('findPlayer').oninput=$('rankFilter').onchange=showPlayers
+function openTab(){
+ const team=location.hash==='#team'
+ $('checks').hidden=team;$('team').hidden=!team
+ for(const id of ['checks','team']){
+  const link=$(id+'Link')
+  if($(id).hidden)link.removeAttribute('aria-current')
+  else link.setAttribute('aria-current','page')
+ }
+ if(team)showPlayers()
+}
+window.addEventListener('hashchange',openTab)
+openTab()
 const actions=['ПМП','Таблетки','Вакцинация','Лечение','ОМС','ДМС','Отмена вызова']
 const rateKey='bodycheck.rates.v1',fields=new Map(),defaults={}
 const validRate=x=>Number.isSafeInteger(x)&&x>=0
