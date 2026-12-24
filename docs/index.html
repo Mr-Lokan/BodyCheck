@@ -121,14 +121,9 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 .danger{background:#a33125}
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
-<main><div id="access"><strong id="accessName">Общий архив</strong>
-<button class="subtle" id="enter">Войти в архив</button><button class="subtle" id="exitArchive" hidden>Выйти</button></div>
-<dialog id="loginDialog"><form id="loginForm"><h2>Вход в общий архив</h2>
-<p>Введите пароль команды или владельца.</p><input id="archivePassword" aria-label="Пароль архива" autocomplete="current-password" type="password" required>
-<p id="authError" role="alert"></p><div class="flex"><button type="button" class="subtle" id="cancelAuth">Отмена</button><button>Войти</button></div></form></dialog>
-<dialog id="resetDialog"><form id="resetForm"><h2>Сброс отчётов</h2>
+<main><dialog id="resetDialog"><form id="resetForm"><h2>Сброс отчётов</h2>
 <p id="resetMessage"></p>
-<label>Пароль владельца<input required type="password" autocomplete="off" id="resetPass"></label>
+
 <label>Введите СБРОСИТЬ<input required autocomplete="off" id="confirmation" pattern="СБРОСИТЬ"></label>
 <p id="resetError" role="alert"></p><div class="flex"><button type="button" id="cancelReset" class="subtle">Отмена</button><button class="danger">Сбросить</button></div></form></dialog><div class="tabs"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></div>
 <div id="weekly" hidden>
@@ -139,8 +134,8 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 <button id="currentWeek">Сегодня</button></div></div>
 <div class="weekTools" id="archiveBar"><select id="savedWeeks" aria-label="Сохранённые недели"></select>
 <button id="refreshWeek">Обновить</button><button hidden id="migrate">Перенести из браузера</button>
-<button hidden id="resetWeek">Сбросить неделю</button><button hidden id="resetAll">Сбросить весь архив</button></div>
-<div id="dbMessage" role="status"></div><div class="weekStats" id="weekStats"></div>
+<button id="resetWeek">Сбросить неделю</button><button id="resetAll">Сбросить весь архив</button></div>
+<p class="note">Общий архив открыт всем посетителям. Любой может просматривать, изменять и сбрасывать отчёты.</p><div id="dbMessage" role="status"></div><div class="weekStats" id="weekStats"></div>
 <section class="wpanel">
 <div class="weekTools"><h2>Сотрудники</h2><small id="weekCount"></small>
 <input id="weekSearch" type="search" placeholder="Поиск по имени или статику" aria-label="Поиск в отчёте">
@@ -172,11 +167,11 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 <section id="transfer" hidden><h2>В недельный отчёт</h2>
 <div class="weekTools"><label>Статик <input id="targetId" placeholder="#123456" autocomplete="off" inputmode="numeric"></label>
 <select id="targetWeek" aria-label="Неделя зачёта"></select>
-<button id="transferLogin">Войти в архив</button><button id="writeReport" disabled>Внести в недельник</button>
+<button id="writeReport" disabled>Внести в недельник</button>
 <button id="viewReport" hidden>Открыть отчёт</button></div>
 <label id="missingDay" hidden><span id="missingText"></span> <input type="date" id="unknownDate"></label>
 <div id="transferInfo" role="status"></div>
-<small>Все зачтённые снимки выбранной недели из этой проверки будут записаны одному сотруднику. Повторные снимки по той же ссылке не суммируются.</small></section>
+<small>Ссылки на снимки будут видны всем. Все зачтённые снимки выбранной недели из этой проверки будут записаны одному сотруднику. Повторные снимки по той же ссылке не суммируются.</small></section>
 <section class="results"><div class="head flex"><h2>Результаты</h2><div class="legend"><span><i class="day"></i>День</span><span><i class="lunch"></i>Обед</span><span><i class="night"></i>Ночь</span></div></div>
 <div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
@@ -423,69 +418,27 @@ function weekTotals(){
   item.append(i===8?'Сдали отчёт':columns[i-8],value);box.append(item)
  }
 }
-let auth='',role='',pending=Promise.resolve(),loading=0,transferring=0,saving=0
+let pending=Promise.resolve(),loading=0,transferring=0,saving=0
 const versions=new Map()
 const endpoint=(['mr-lokan.github.io'].includes(location.hostname)?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':'')+'/archive'
 async function apiDB(op,args={}){
- const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(20000)})
+ const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(20000)})
  const result=await r.json()
- if(r.status===401)lockArchive()
  if(!r.ok)throw Error(result.error||'Ошибка базы данных')
  return result
-}
-function lockArchive(){
- auth='';role='';loading++;transferring++
- weeks.clear();versions.clear();weekData=null;weekKey=''
- $('detailFields').replaceChildren();$('importList').replaceChildren();$('playerDetails').close()
- for(const id of ['weekRows','weekNotes','weekStats','savedWeeks'])$(id).replaceChildren()
- $('weekSearch').value='';$('weekCount').textContent=''
- $('accessName').textContent='Общий архив';$('enter').hidden=false;$('exitArchive').hidden=true
- $('archiveBar').hidden=true;$('resetDialog').close();$('resetForm').reset();$('weekSave').textContent=''
- $('dbMessage').textContent='Для доступа к общим отчётам войдите в архив.'
- setEditing(false)
- $('writeReport').disabled=true;$('viewReport').hidden=true
- $('transferInfo').textContent='Для переноса результатов войдите в архив.'
- $('transferLogin').hidden=false
 }
 function setEditing(ready){
  for(const item of document.querySelectorAll('#weekly .wpanel,#weekly .weekStats,#weekly .wdetails'))item.hidden=!ready
 }
-function signIn(){
- $('authError').textContent='';$('loginForm').reset();$('loginDialog').showModal()
-}
-$('enter').onclick=$('transferLogin').onclick=signIn
-$('cancelAuth').onclick=()=>$('loginDialog').close()
-$('loginForm').onsubmit=async e=>{
- e.preventDefault()
- const pass=$('archivePassword').value
- $('archivePassword').value=''
- try{
-  const result=await apiDB('login',{password:pass})
-  auth=result.token;role=result.role
-  $('loginDialog').close();$('enter').hidden=true;$('exitArchive').hidden=false
-  $('accessName').textContent=role==='owner'?'Архив · Владелец':'Архив · Команда'
-  $('archiveBar').hidden=false;$('transferLogin').hidden=true
-  $('resetAll').hidden=$('resetWeek').hidden=role!=='owner'
-  await loadWeek($('weekDate').value||todayISO())
-  prepareTransfer()
- }catch(err){$('authError').textContent=err.message}
-}
-$('exitArchive').onclick=async()=>{
- await pending
- try{await apiDB('logout')}finally{lockArchive()}
-}
 async function readArchive(key){
- const session=auth
  const result=await apiDB('read',{week:key.slice(-10)})
- if(session!==auth)throw Error('Войдите снова')
  weeks.set(key,result.values);versions.set(key,result.versions)
 }
 function saveRecord(key,id,value){
- const payload=structuredClone(value),session=auth
+ const payload=structuredClone(value)
  saving++
  $('weekSave').textContent='Сохранение…'
  const job=pending.then(async()=>{
-  if(!session||session!==auth)throw Error('Сеанс завершён')
   const rev=versions.get(key)
   const result=await apiDB('save',{week:key.slice(-10),player:id,data:payload,version:rev[id]||0})
   rev[id]=result.version
@@ -530,13 +483,11 @@ $('resetForm').onsubmit=async e=>{
  e.preventDefault()
  try{
   await pending
-  await apiDB('reset',{password:$('resetPass').value,confirm:$('confirmation').value,week:resetTarget})
+  await apiDB('reset',{confirm:$('confirmation').value,week:resetTarget})
   $('resetDialog').close();weeks.clear();versions.clear()
   await loadWeek($('weekDate').value);prepareTransfer()
  }catch(err){$('resetError').textContent=err.message}
- finally{$('resetPass').value=''}
 }
-lockArchive()
 function weekInput(id,i,label,type){
  const input=document.createElement(type==='notes'?'textarea':'input')
  if(type!=='notes')input.type=type
@@ -591,7 +542,6 @@ async function loadWeek(day,offset=0){
  $('weekDate').value=offset?isoDay(start):day
  $('weekLabel').textContent=[start,end].map(d=>isoDay(d).split('-').reverse().join('.')).join(' — ')
  const key='bodycheck.week.v1.'+isoDay(start)
- if(!auth){setEditing(false);return}
  const seq=++loading
  setEditing(false)
  $('dbMessage').textContent='Загрузка…'
@@ -854,7 +804,6 @@ async function previewTransfer(){
  $('viewReport').hidden=true
  const info=$('transferInfo')
  try{
-  if(!auth){info.textContent='Войдите, чтобы внести результаты в общий архив.';return}
   const day=$('targetWeek').value
   if(day){
    const key='bodycheck.week.v1.'+day
@@ -900,7 +849,7 @@ $('writeReport').onclick=async()=>{
   row.imports=[...log.values()];row[8]=!!(log.size||Number(row[14]));data[id]=row
   await saveRecord(key,id,row)
   weeks.set(key,data)
-  if(auth)await loadWeek(day)
+  await loadWeek(day)
   previewTransfer()
   $('transferInfo').textContent=player[0]+' · Сохранено · Всего за неделю: '+row[14]+' б. в общей базе'
  }catch(e){$('transferInfo').textContent='Не удалось сохранить отчёт. '+e.message+''}

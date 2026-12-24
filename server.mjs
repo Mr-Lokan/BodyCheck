@@ -58,30 +58,16 @@ async function archive(request,env){
  const fail=(error,status=400)=>out({error},status)
  if(request.method==='OPTIONS')return new Response(null,{headers:archiveHeaders})
  if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return fail('Неверный запрос')
- const db=env.DB,now=Date.now()
+ const db=env.DB
  const sql=(q,...args)=>db.prepare(q).bind(...args)
- const {op,password,week,player,data,version,confirm}=await request.json()
- const token=request.headers.get('authorization')?.match(/^Bearer ([a-f0-9-]{72})$/)?.[1]
- const session=token&&await sql('SELECT role FROM archive_sessions WHERE token=? AND expires>?',token,now).first()
- if(op!=='login'&&!session)return fail('Войдите в архив',401)
- if(op==='login'||op==='reset'){
-  const client=(request.headers.get('cf-connecting-ip')||'default')+':'+op
-  const counter=await sql('INSERT INTO archive_limits VALUES(?,1,?) ON CONFLICT(client) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END, until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts',client,now+300000,now,now).first()
-  if(counter.attempts>6)return fail('Слишком много попыток. Повторите через 5 минут.',429)
-  const role=typeof password==='string'&&password&&(password===env.ARCHIVE_OWNER?'owner':password===env.ARCHIVE_TEAM?'team':'')
-  if(!role)return fail('Неверный пароль',403)
-  if(op==='reset'){
-   if(role!=='owner'||session.role!=='owner'||confirm!=='СБРОСИТЬ')return fail('Только для владельца',403)
-   if(week!=='all'&&!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Выберите неделю')
-   await db.batch([sql("UPDATE reports SET payload='{}',version=version+1 WHERE week=? OR ?='all'",week,week),sql('DELETE FROM archive_sessions WHERE token<>?',token)])
-   return out({ok:true})
-  }
-  const auth=crypto.randomUUID()+crypto.randomUUID()
-  await db.batch([sql('DELETE FROM archive_limits WHERE client=? OR until_ms<=?',client,now),sql('DELETE FROM archive_sessions WHERE expires<=?',now),sql('INSERT INTO archive_sessions VALUES(?,?,?)',auth,role,now+43200000)])
-  return out({token:auth,role})
+ const {op,week,player,data,version,confirm}=await request.json()
+ if(op==='reset'){
+  if(confirm!=='СБРОСИТЬ')return fail('Подтвердите сброс',403)
+  if(week!=='all'&&!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Выберите неделю')
+  await sql("UPDATE reports SET payload='{}',version=version+1 WHERE week=? OR ?='all'",week,week).run()
+  return out({ok:true})
  }
- if(op==='logout'){await sql('DELETE FROM archive_sessions WHERE token=?',token).run();return out({ok:true})}
- if(op==='list')return out({role:session.role,weeks:(await db.prepare("SELECT DISTINCT week FROM reports WHERE payload<>'{}' ORDER BY week DESC").all()).results.map(r=>r.week)})
+ if(op==='list')return out({weeks:(await db.prepare("SELECT DISTINCT week FROM reports WHERE payload<>'{}' ORDER BY week DESC").all()).results.map(r=>r.week)})
  if(!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Неверная неделя')
  if(op==='read'){
   const rows=await sql('SELECT player,payload,version FROM reports WHERE week=?',week).all()
@@ -93,7 +79,7 @@ async function archive(request,env){
  if(Object.keys(data).some(k=>!(/^(?:[0-9]|1[0-5]|imports)$/.test(k))))return fail('Неизвестное поле')
  for(const [k,v] of Object.entries(data)){
   if(k==='imports'){
-   if(!Array.isArray(v)||v.some(x=>!x||typeof x.key!=='string'||!Number.isSafeInteger(x.points)||!/^https?:\/\//i.test(x.open)||!/^\d{4}-\d\d-\d\d$/.test(x.date)))return fail('Ошибка списка снимков')
+   if(!Array.isArray(v)||v.some(x=>!x||typeof x.action!=='string'||typeof x.clock!=='string'||typeof x.period!=='string'||typeof x.open!=='string'||typeof x.date!=='string'||typeof x.key!=='string'||!Number.isSafeInteger(x.points)||!/^https?:\/\//i.test(x.open)||!/^\d{4}-\d\d-\d\d$/.test(x.date)))return fail('Ошибка списка снимков')
   }else if(!['string','boolean','number'].includes(typeof v))return fail('Неверный формат')
  }
  const payload=JSON.stringify(data)
