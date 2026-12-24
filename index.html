@@ -4,6 +4,17 @@
 @media(max-width:760px){nav{grid-template-columns:1fr 1fr;gap:9px}header small{display:none}header>div{height:68px}.flex{flex-wrap:wrap}section{padding:16px}h1{font-size:24px;margin:20px 0 12px}article{padding:10px 14px}article b{font-size:25px}.brand{gap:8px;font-size:20px}#run{width:100%}.head{padding:15px}#empty{padding:22px}}
 #rates{width:560px;padding:20px;color:#162944}#rates td,#rates th{padding:7px 5px;text-align:center}#rates tr>:first-child{text-align:left;white-space:normal}#rates input{width:clamp(45px,13vw,76px);font-size:16px}#rates input:invalid{border-color:#c93f23;background:#fff0ed}#rates p{font-size:14px;color:#50627a}#rates button{padding:10px 14px}#rates th:nth-child(3){background:#ffcb94}#rates th:last-child{background:#213651;color:white}#rates .flex{gap:8px}#rates h2{font-size:19px}#rates #rateError{color:#a7371e}
 @media(max-width:480px){#rates{padding:12px}#rates td,#rates th{font-size:14px;padding:6px 2px}#rates button{font-size:14px;padding:9px}}
+#rates:not(.editing) .editOnly,#rates.editing .viewOnly{display:none}
+#rates .schedule{background:#f2f6fa;padding:12px;border-radius:10px;margin:15px 0}
+#rates .interval{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;margin:6px 0}
+#rates input[type=time]{width:118px;font:inherit;color:#16344a;padding:5px}
+#rates .schedule p{margin:8px 0 0}
+#rates .actions{margin-top:12px;justify-content:flex-end}
+#rates .hours{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#rates .hours span{padding:7px 10px;border:1px solid #d2dae2;border-radius:8px;font-size:14px}
+#rates .viewOnly{font-variant-numeric:tabular-nums}
+#rates{max-height:94dvh;overflow-y:auto}
+@media(max-width:460px){#rates .interval{gap:4px;font-size:14px}#rates input[type=time]{width:96px}}
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
 <main><h1>Проверка скриншотов</h1>
@@ -15,12 +26,19 @@
 <div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
 <dialog id="rates" aria-labelledby="rateTitle"><form id="rateForm">
-<div class="flex"><h2 id="rateTitle">Баллы за действие</h2><button type="button" class="subtle" id="close">Отмена</button></div>
-<p>День с 10:00 до 21:59, обед с 14:00 до 14:59, ночь с 22:00 до 09:59. Используется игровое время.</p>
+<div class="flex"><h2 id="rateTitle">Баллы за действие</h2><button type="button" class="subtle" id="close">Закрыть</button></div>
+<div class="hours viewOnly" id="hours"></div>
+<div class="schedule editOnly">
+<div class="interval"><b>День</b><input aria-label="Начало дня" type="time" id="dayStart" required>до<input aria-label="Конец дня" type="time" id="dayEnd" required></div>
+<div class="interval"><b>Обед</b><input aria-label="Начало обеда" type="time" id="lunchStart" required>до<input aria-label="Конец обеда" type="time" id="lunchEnd" required></div>
+<div class="interval"><b>Ночь</b><input aria-label="Начало ночи" type="time" id="nightStart" required>до<input aria-label="Конец ночи" type="time" id="nightEnd" required></div>
+<p>Время окончания одной смены задаёт начало следующей. Обед имеет приоритет и заканчивается в указанную минуту.</p>
+</div>
 <table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th></tr></thead><tbody id="scale"></tbody></table>
-<p>Тарифы сохраняются в этом браузере. При пересчёте ручные правки отдельных снимков сохранятся. Ноль исключает действие из зачёта.</p>
+<p class="editOnly">Расписание и тарифы сохраняются в этом браузере. При пересчёте ручные правки отдельных снимков сохранятся. Ноль исключает действие из зачёта.</p>
 <p id="rateError" role="alert"></p>
-<div class="flex"><button type="button" class="subtle" id="defaults">По умолчанию</button><button type="submit">Сохранить</button></div>
+<div class="flex actions viewOnly"><button type="button" id="editRates">Редактировать</button></div>
+<div class="flex editOnly"><button type="button" class="subtle" id="defaults">По умолчанию</button><button type="submit">Сохранить</button></div>
 </form></dialog></main>
 <script>
 /*ENGINE*/
@@ -34,37 +52,73 @@ for(const a of actions){
  for(const shift of ['День','Обед','Ночь']){
   const key=a+' / '+shift,field=document.createElement('input')
   field.type='number';field.min=0;field.step=1;field.required=true;field.inputMode='numeric'
-  field.setAttribute('aria-label',key);row.insertCell().append(field)
+  field.setAttribute('aria-label',key);const display=document.createElement('span');display.className='viewOnly';field.className='editOnly'
+  row.insertCell().append(display,field)
   fields.set(key,field);defaults[key]=Points(a,shift)
  }
 }
-let rates={...defaults}
+const standard={dayStart:'10:00',nightStart:'22:00',lunchStart:'14:00',lunchEnd:'15:00'}
+const validTime=t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)
+function validHours(h){
+ return h&&Object.keys(standard).every(k=>validTime(h[k]))&&h.dayStart!==h.nightStart&&h.lunchStart!==h.lunchEnd
+}
+function inside(t,a,b){return a<b?t>=a&&t<b:t>=a||t<b}
+function shiftFor(t,h){
+ if(!validTime(t))return '?'
+ if(inside(t,h.lunchStart,h.lunchEnd))return 'Обед'
+ return inside(t,h.dayStart,h.nightStart)?'День':'Ночь'
+}
+let rates={...defaults},hours={...standard}
 try{
  const saved=JSON.parse(localStorage.getItem(rateKey))
  for(const k of fields.keys())if(validRate(saved?.[k]))rates[k]=saved[k]
+ if(validHours(saved?.hours))hours=saved.hours
 }catch{}
-function fillRates(values){for(const [k,f] of fields)f.value=values[k];$('rateError').textContent=''}
-function priced(d){
- const rate=rates[d.action+' / '+d.period]
- const verified=d.camera&&d.date&&d.clock!=='?'&&validRate(rate)
- return {...d,verified,points:verified?rate:0}
+for(const [a,b] of [['dayStart','nightEnd'],['dayEnd','nightStart']]){
+ $(a).oninput=()=>$(b).value=$(a).value
+ $(b).oninput=()=>$(a).value=$(b).value
 }
-$('rules').onclick=()=>{fillRates(rates);$('rates').showModal()}
-$('close').onclick=()=>$('rates').close()
-$('defaults').onclick=()=>fillRates(defaults)
+function fillRates(values,h){
+ for(const [k,f] of fields){f.value=values[k];f.previousElementSibling.textContent=values[k]}
+ for(const key of Object.keys(standard))$(key).value=h[key]
+ $('dayEnd').value=h.nightStart;$('nightEnd').value=h.dayStart
+ $('hours').replaceChildren()
+ for(const [cls,label,start,end] of [['day','День',h.dayStart,h.nightStart],['lunch','Обед',h.lunchStart,h.lunchEnd],['night','Ночь',h.nightStart,h.dayStart]]){
+  const chip=document.createElement('span');chip.className=cls;chip.textContent=label+' '+start+'–'+end;$('hours').append(chip)
+ }
+ $('rateError').textContent=''
+}
+function priced(d){
+ const period=shiftFor(d.clock,hours),rate=rates[d.action+' / '+period]
+ const verified=d.camera&&d.date&&validTime(d.clock)&&validRate(rate)
+ return {...d,period,verified,points:verified?rate:0}
+}
+function mode(edit){
+ $('rates').classList.toggle('editing',edit)
+ $('close').textContent=edit?'Отмена':'Закрыть'
+ for(const f of $('rateForm').querySelectorAll('input'))f.disabled=!edit
+ fillRates(rates,hours);$('rates').scrollTop=0
+}
+$('rules').onclick=()=>{mode(false);$('rates').showModal()}
+$('editRates').onclick=()=>{mode(true);$('dayStart').focus()}
+$('close').onclick=()=>{if($('rates').classList.contains('editing'))mode(false);else $('rates').close()}
+$('defaults').onclick=()=>fillRates(defaults,standard)
 $('rateForm').onsubmit=e=>{
  e.preventDefault()
+ if(!$('rates').classList.contains('editing'))return
+ const draft=Object.fromEntries(Object.keys(standard).map(k=>[k,$(k).value]))
+ if(!validHours(draft)){$('rateError').textContent='Начало и конец каждого интервала должны различаться.';return}
  const next={}
  for(const [k,f] of fields){
   if(!validRate(f.valueAsNumber)){$('rateError').textContent='Введите целое неотрицательное число.';f.focus();return}
   next[k]=f.valueAsNumber
  }
- rates=next
+ hours=draft;rates=next
  let saved=true
- try{localStorage.setItem(rateKey,JSON.stringify(next))}catch{saved=false}
+ try{localStorage.setItem(rateKey,JSON.stringify({...next,hours}))}catch{saved=false}
  for(const f of files)if(f.result){f.result=priced(f.result);render(f)}
  summary();$('rates').close()
- $('msg').textContent=saved?'Тарифы сохранены.'+(done?' Баллы пересчитаны.':''):'Тарифы применены до перезагрузки. Браузер запретил сохранение.'
+ $('msg').textContent=saved?'Расписание и тарифы сохранены.'+(done?' Баллы пересчитаны.':''):'Тарифы применены до перезагрузки. Браузер запретил сохранение.'
 }
 async function api(path,url){
  let error
