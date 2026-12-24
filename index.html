@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyCheck · Проверка скриншотов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#162944;font:16px/1.5 "Segoe UI",Arial,sans-serif}main,header>div{max-width:1250px;margin:auto;padding:0 4%}header{background:#122742;color:white}header>div,.flex,.brand,nav{display:flex;align-items:center;justify-content:space-between;gap:16px}header>div{height:82px}.brand{font-weight:700;font-size:24px;letter-spacing:-1px}.brand span{color:#55e4c6}small,.note{font-size:14px;color:#586b83}header small{color:#b7c7da;border-left:1px solid #50647b;padding-left:18px;font-weight:400;letter-spacing:0}button,textarea,input{font:inherit}button{cursor:pointer;padding:13px 24px;border:0;border-radius:10px;font-weight:600;color:#fff;background:#007869}button:hover{filter:brightness(1.12)}button:disabled{opacity:.6;cursor:wait}header button,.subtle{background:transparent;color:inherit;border:1px solid #52637b;padding:8px 15px;font-size:14px}h1{font-size:29px;letter-spacing:-.7px;margin:32px 0 17px}h2{font-size:20px;margin:0}section,article,dialog{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:22px;box-shadow:0 3px 7px #1d355006}textarea{display:block;width:100%;resize:vertical;border:1px solid #cad7e3;border-radius:10px;background:#f9fbfd;padding:13px;margin:13px 0;min-height:78px;color:inherit}textarea:focus,input:focus{outline:2px solid #009f8f}nav{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr)}article{padding:15px 21px;color:#51657e;font-size:15px}article b{display:block;font-size:31px;color:#142844;font-variant-numeric:tabular-nums}article:last-child{background:#132e49;color:#d8e6f1}article:last-child b{color:#69ebcd}article:nth-child(3) b{color:#b85e10}.head{padding:18px 22px;flex-wrap:wrap}.results{padding:0;overflow:hidden;margin-bottom:30px}.legend{font-size:14px;display:flex;gap:15px}.legend i{display:inline-block;height:12px;width:12px;border-radius:4px;margin-right:6px;border:1px solid #cbd6df}.lunch{background:#ffbb69}.night{background:#213651;color:white}.day{background:white}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:15px}td,th{padding:13px 15px;border-bottom:1px solid #839abc36}th{background:#eaf0f6;color:#435a73;font-size:14px}td a{color:inherit;text-decoration:underline;text-decoration-color:#899bb2;display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}input{width:66px;padding:4px;border:1px solid #9aaec1;border-radius:6px;font-weight:bold;background:#ffffffef;color:#16344a;text-align:center}.manual{background:#ffe59b}#empty{text-align:center;padding:38px;color:#65758b}#foot{padding:14px 22px;font-size:14px;color:#52677e}#bar{height:3px;background:#12b497;width:0}dialog{max-width:min(96vw,560px)}dialog::backdrop{background:#0e233a99}.reset{background:transparent;color:inherit;padding:4px 8px;font-size:18px}#msg{overflow-wrap:anywhere}#alerts{color:#ab3926;font-size:14px;white-space:pre-line}.status{font-weight:600}#links{font-size:16px}
+@media(max-width:760px){nav{grid-template-columns:1fr 1fr;gap:9px}header small{display:none}header>div{height:68px}.flex{flex-wrap:wrap}section{padding:16px}h1{font-size:24px;margin:20px 0 12px}article{padding:10px 14px}article b{font-size:25px}.brand{gap:8px;font-size:20px}#run{width:100%}.head{padding:15px}#empty{padding:22px}}
+</style>
+<header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
+<main><h1>Проверка скриншотов</h1>
+<section><div class="flex"><label for="links"><b>Ссылки на папки и снимки</b></label><small>Google Диск · Яндекс Диск · Fotora</small></div>
+<textarea id="links" rows="2" placeholder="Вставьте одну или несколько публичных ссылок"></textarea><div id="alerts"></div>
+<div class="flex"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><button id="run">Проверить</button></div></section>
+<nav><article>Снимки<b id="n">0</b></article><article>Зачтено<b id="ok">0</b></article><article>Перепроверить<b id="review">0</b></article><article>Всего баллов<b id="total">0</b></article></nav>
+<section class="results"><div class="head flex"><h2>Результаты</h2><div class="legend"><span><i class="day"></i>День</span><span><i class="lunch"></i>Обед</span><span><i class="night"></i>Ночь</span></div></div>
+<div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
+<dialog id="rates"><div class="flex"><h2>Баллы за действие</h2><button class="subtle" id="close">Закрыть</button></div><p>День с 10:00 до 21:59, обед с 14:00 до 14:59, ночь с 22:00 до 09:59. Время берётся с игровых часов.</p><div style="overflow:auto"><table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th></tr></thead><tbody id="scale"></tbody></table></div><p>Если не видны камера, дата, время или действие, проверьте снимок вручную. Можно изменить баллы в таблице. Правки хранятся до перезагрузки страницы.</p></dialog></main>
+<script>
+/*ENGINE*/
+const $=id=>document.getElementById(id), manual=new Map,cache=new Map
+const actions=['ПМП','Таблетки','Вакцинация','Лечение','ОМС','ДМС','Отмена вызова']
+for(const a of actions){const r=$('scale').insertRow();for(const v of [a,...['День','Обед','Ночь'].map(t=>Points(a,t))])r.insertCell().textContent=v}
+$('rules').onclick=()=>$('rates').showModal();$('close').onclick=()=>$('rates').close()
+async function api(path,url){
+ let error
+ for(let j=0;j<2;j++)try{
+ let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url}),signal:AbortSignal.timeout(url.startsWith('https://s.fotora.ru/')?15000:45000)})
+ if(!r.ok)throw Error('Ошибка загрузки '+r.status)
+ if(r.headers.get('content-type')?.includes('json')){let d=await r.json();if(d.error)throw Error(d.error);return d}
+ if(path==='image')return await r.blob()
+ throw Error('Сервис не вернул список снимков')
+ }catch(e){error=e}
+ throw error
+}
+async function analyze(f){
+ const hit=cache.get(f.key)
+ if(hit&&hit.until>Date.now())return hit.data
+ let bmp
+ if(f.image.startsWith('https://s.fotora.ru/')){
+  try{
+   const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+   if(response.ok)bmp=await createImageBitmap(await response.blob())
+  }catch{}
+ }
+ if(!bmp)bmp=await createImageBitmap(await api('image',f.image))
+ const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});const width=Math.round(bmp.width*1080/bmp.height)
+ ctx.drawImage(bmp,(1920-width)/2,0,width,1080)
+ if(width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
+ bmp.close()
+ const a=ctx.getImageData(0,0,1920,1080).data,p=new Uint8Array(1920*1080*3);canvas.width=0
+ for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
+ const data=check(p,width);cache.set(f.key,{until:Date.now()+300000,data});return data
+}
+let files=[],done=0
+function summary(){
+ const counts=new Map;let points=0,ok=0,review=0
+ for(const f of files){
+ if(!f.result){if(f.error)review++;continue}
+ const v=manual.get(f.key)??f.result.points
+ if(v){ok++;points+=v;let k=f.result.action;counts.set(k,(counts.get(k)||0)+1)}else if(!manual.has(f.key))review++
+ }
+ $('total').textContent=points;$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
+ $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
+ $('foot').hidden=!done;$('foot').textContent=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')+'   Снимок открывается по названию. Баллы можно исправить в таблице.'
+}
+function render(f){
+ const r=f.row,d=f.result;r.replaceChildren()
+ const a=document.createElement('a');a.textContent=f.num+'  '+f.name;a.href=f.open;a.target='_blank';a.rel='noopener noreferrer';r.insertCell().append(a)
+ if(!d){const c=r.insertCell();c.colSpan=7;c.textContent=f.error||'В очереди';return}
+ r.className=({'День':'day','Ночь':'night','Обед':'lunch'})[d.period]||''
+ for(const x of [d.camera?'Да':'?',d.action,d.date?'Да':'?',d.clock,d.period])r.insertCell().textContent=x
+ const status=r.insertCell(),cell=r.insertCell(),input=document.createElement('input'),reset=document.createElement('button')
+ input.type='number';input.min=0;input.setAttribute('aria-label','Баллы за снимок '+f.num)
+ reset.textContent='↺';reset.title='Вернуть расчёт ('+d.points+')';reset.className='reset'
+ function refresh(){
+ const m=manual.has(f.key);input.value=manual.get(f.key)??d.points;reset.hidden=!m;input.className=m?'manual':''
+ status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.points?'Проверить':d.action==='Отмена вызова'?'Отменён':'Зачтено'
+ }
+ input.onchange=()=>{const x=input.valueAsNumber;if(Number.isSafeInteger(x)&&x>=0){if(x===d.points)manual.delete(f.key);else manual.set(f.key,x)}refresh();summary()}
+ input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){refresh();input.blur()}}
+ reset.onclick=()=>{manual.delete(f.key);refresh();summary()};cell.append(input,reset);refresh()
+}
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
+$('run').onclick=async e=>{
+ const links=[...new Set(($('links').value.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
+ if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
+ if(e.shiftKey)cache.clear()
+ $('run').disabled=true;$('links').disabled=true;$('alerts').textContent='';$('rows').replaceChildren();files=[];done=0;summary()
+ $('msg').textContent='Открываем ссылки…';$('empty').textContent='Загружаем список снимков…';$('empty').hidden=false
+ const lists=[],seen=new Set()
+ try{
+ await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
+ lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.row=$('rows').insertRow();files.push(f);render(f)}))
+ $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
+ await pool(files,files.every(f=>f.name==="Fotora")?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=await analyze(f)}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
+ $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
+ }finally{$('run').disabled=false;$('links').disabled=false}
+}
+</script></html>
