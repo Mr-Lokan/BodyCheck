@@ -166,7 +166,26 @@ function summary(){
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
  $('foot').hidden=!done;$('foot').textContent=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')+'   Снимок открывается по названию. Баллы можно исправить в таблице.'
 }
+function rowPriority(f){
+ if(f.error)return 0
+ if(f.result&&!f.result.verified&&!manual.has(f.key))return 1
+ return 2
+}
+function positionRow(f){
+ const priority=rowPriority(f)
+ if(priority===(f.priority??2))return
+ f.priority=priority
+ const groups=[null,null,null]
+ for(const other of files){
+  const rank=other.priority??2
+  if(rank<priority||groups[rank])continue
+  if(rank>priority||other.order>f.order)groups[rank]=other
+ }
+ const next=groups.find(Boolean)
+ $('rows').insertBefore(f.row,next?.row??null)
+}
 function render(f){
+ positionRow(f)
  const r=f.row,d=f.result;r.replaceChildren()
  const a=document.createElement('a');a.textContent=f.num+'  '+f.name;a.href=f.open;a.target='_blank';a.rel='noopener noreferrer';r.insertCell().append(a)
  if(!d){const c=r.insertCell();c.colSpan=7;c.textContent=f.error||'В очереди';return}
@@ -179,9 +198,9 @@ function render(f){
  const m=manual.has(f.key);input.value=manual.get(f.key)??d.points;reset.hidden=!m;input.className=m?'manual':''
  status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?'Проверить':!d.points?'Исключено':d.action==='Отмена вызова'?'Отменён':'Зачтено'
  }
- input.onchange=()=>{const x=input.valueAsNumber;if(Number.isSafeInteger(x)&&x>=0){if(x===d.points)manual.delete(f.key);else manual.set(f.key,x)}refresh();summary()}
+ input.onchange=()=>{const x=input.valueAsNumber;if(Number.isSafeInteger(x)&&x>=0){if(x===d.points)manual.delete(f.key);else manual.set(f.key,x)}refresh();positionRow(f);summary()}
  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){refresh();input.blur()}}
- reset.onclick=()=>{manual.delete(f.key);refresh();summary()};cell.append(input,reset);refresh()
+ reset.onclick=()=>{manual.delete(f.key);refresh();positionRow(f);summary()};cell.append(input,reset);refresh()
 }
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
 $('run').onclick=async e=>{
@@ -193,7 +212,7 @@ $('run').onclick=async e=>{
  const lists=[],seen=new Set()
  try{
  await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
- lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.row=$('rows').insertRow();files.push(f);render(f)}))
+ lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.order=files.length;f.row=$('rows').insertRow();files.push(f);render(f)}))
  $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
  await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
  $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
