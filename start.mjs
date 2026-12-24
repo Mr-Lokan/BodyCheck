@@ -16,6 +16,8 @@ if(process.env.DATABASE_URL||process.env.PGHOST){
 }
 const server=createServer(async(req,res)=>{
  try{
+  // Render probes must not keep an idle Neon compute running.
+  if(req.url==='/live'){res.writeHead(200).end('OK');return}
   if(req.url==='/health'){
    if(pool)await pool.query('SELECT 1')
    res.writeHead(pool?200:503).end(pool?'OK':'PostgreSQL not configured');return
