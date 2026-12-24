@@ -261,4 +261,5 @@ $('run').onclick=async e=>{
  $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
  }finally{$('run').disabled=false;$('links').disabled=false}
 }
+if(new URLSearchParams(location.search).get('rates')==='1')$('rules').click()
 </script></html>
