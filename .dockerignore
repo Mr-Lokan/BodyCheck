@@ -1,0 +1,10 @@
+*
+!package.json
+!pnpm-lock.yaml
+!build.mjs
+!server.mjs
+!index.html
+!engine.js
+!start.mjs
+!postgres.mjs
+!migrate.mjs

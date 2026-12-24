@@ -87,7 +87,7 @@ async function archive(request,env){
  }
  const payload=JSON.stringify(data)
  if(new TextEncoder().encode(payload).length>1800000)return fail('Слишком большой отчёт')
- const result=await (version===0?sql('INSERT OR IGNORE INTO reports VALUES(?,?,?,1)',week,player,payload):sql('UPDATE reports SET payload=?,version=version+1 WHERE week=? AND player=? AND version=?',payload,week,player,version)).run()
+ const result=await (version===0?sql('INSERT INTO reports VALUES(?,?,?,1) ON CONFLICT(week,player) DO NOTHING',week,player,payload):sql('UPDATE reports SET payload=?,version=version+1 WHERE week=? AND player=? AND version=?',payload,week,player,version)).run()
  if(!result.meta.changes)return fail('Запись уже изменена. Обновите неделю и повторите.',409)
  return out({version:version+1})
 }

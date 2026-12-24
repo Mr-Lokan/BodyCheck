@@ -421,7 +421,7 @@ function weekTotals(){
 let pending=Promise.resolve(),loading=0,transferring=0,saving=0
 const versions=new Map()
 const onPages=location.hostname==='mr-lokan.github.io'
-const backend='https://bodycheck-lokan.transparenttoast1024.chatgpt.site'
+const backend=onPages?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':''
 const endpoint=(onPages?backend:'')+'/archive'
 async function apiDB(op,args={}){
  const read=op==='list'||op==='read'
@@ -434,7 +434,7 @@ async function apiDB(op,args={}){
    result=await response.json()
   }catch{
    if(read&&attempt<2&&navigator.onLine){await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));continue}
-   throw Error(!navigator.onLine?'Нет подключения к интернету.':read?'Не удалось подключиться к базе. Проверьте доступ к домену chatgpt.site и нажмите «Обновить».':'Сервер не подтвердил запись. Проверьте результат после обновления недели.')
+   throw Error(!navigator.onLine?'Нет подключения к интернету.':read?'Не удалось подключиться к базе. Проверьте доступ к серверу и нажмите «Обновить».':'Сервер не подтвердил запись. Проверьте результат после обновления недели.')
   }finally{clearTimeout(timer)}
   if(!response.ok){
    if(read&&attempt<2&&response.status>=500)continue
@@ -737,7 +737,7 @@ $('rateForm').onsubmit=e=>{
 async function api(path,url){
  let error
  for(let j=0;j<2;j++)try{
- let r=await fetch((location.hostname==='mr-lokan.github.io'?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':'')+'/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({url}),signal:AbortSignal.timeout(url.startsWith('https://s.fotora.ru/')?15000:45000)})
+ let r=await fetch(backend+'/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({url}),signal:AbortSignal.timeout(url.startsWith('https://s.fotora.ru/')?15000:45000)})
  if(!r.ok)throw Error('Ошибка загрузки '+r.status)
  if(r.headers.get('content-type')?.includes('json')){let d=await r.json();if(d.error)throw Error(d.error);return d}
  if(path==='image')return await r.blob()
