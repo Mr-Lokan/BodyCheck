@@ -96,6 +96,17 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 #weekly tr td[data-title]:before{content:attr(data-title);display:block;font-size:12px;color:#536981;margin:5px 0}
 #weekRows input[type=number]{width:94%}#weekNotes{grid-template-columns:1fr}.calendar{padding:0 6px;font-size:12px}#currentWeek{padding:0 7px}.weekStats div{font-size:12px;padding:9px}
 }
+#transfer{margin-bottom:18px;border-left:4px solid #008575}
+#transfer .weekTools{margin:12px 0}
+#transfer input,#transfer select{width:auto;max-width:100%;padding:10px 12px;font:inherit;text-align:left;border:1px solid #bacadc;border-radius:9px;color:#16344a}
+#transfer #targetId{width:160px}
+#transfer #writeReport{background:#007869;color:white;height:46px;font-weight:600;border:none}
+#transfer button:disabled{cursor:default}
+#transferInfo{color:#36546f}
+#importDetails{margin-top:16px}
+#importDetails summary{cursor:pointer;color:#007869;font-weight:600}
+#importList{max-height:220px;overflow:auto}
+#importList a{display:block;padding:8px 0;color:#234c73;font-size:14px}
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
 <main><div class="tabs"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></div>
@@ -116,7 +127,7 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 </section>
 <details class="wdetails"><summary>Премии, письмо министра и выговоры</summary><div id="weekNotes"></div></details>
 <p class="note">Срок сдачи — с 00:00 четверга до 23:59 субботы. Баллы вводятся вручную. Итоги учитывают весь состав.</p>
-<dialog id="playerDetails"><div class="wtitle"><h2 id="detailName"></h2><button aria-label="Закрыть карточку" id="detailClose">×</button></div><small id="detailInfo"></small><div id="detailFields"></div><button id="detailDone">Готово</button></dialog>
+<dialog id="playerDetails"><div class="wtitle"><h2 id="detailName"></h2><button aria-label="Закрыть карточку" id="detailClose">×</button></div><small id="detailInfo"></small><div id="detailFields"></div><details id="importDetails" hidden><summary id="importCount"></summary><div id="importList"></div></details><button id="detailDone">Готово</button></dialog>
 </div>
 <div id="team" hidden><h1>Состав</h1><section>
 <div class="tools"><input id="findPlayer" type="search" aria-label="Поиск игрока" placeholder="Имя или статик">
@@ -134,6 +145,14 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 <div id="rangeError" role="alert"></div><div id="alerts"></div>
 <div class="flex"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><button id="run">Проверить</button></div></section>
 <nav><article>Снимки<b id="n">0</b></article><article>Зачтено<b id="ok">0</b></article><article>Перепроверить<b id="review">0</b></article><article>Всего баллов<b id="total">0</b></article></nav>
+<section id="transfer" hidden><h2>В недельный отчёт</h2>
+<div class="weekTools"><label>Статик <input id="targetId" placeholder="#123456" autocomplete="off" inputmode="numeric"></label>
+<select id="targetWeek" aria-label="Неделя зачёта"></select>
+<button id="writeReport" disabled>Внести в недельник</button>
+<button id="viewReport" hidden>Открыть отчёт</button></div>
+<label id="missingDay" hidden><span id="missingText"></span> <input type="date" id="unknownDate"></label>
+<div id="transferInfo" role="status"></div>
+<small>Все зачтённые снимки выбранной недели из этой проверки будут записаны одному сотруднику. Повторные снимки по той же ссылке не суммируются.</small></section>
 <section class="results"><div class="head flex"><h2>Результаты</h2><div class="legend"><span><i class="day"></i>День</span><span><i class="lunch"></i>Обед</span><span><i class="night"></i>Ночь</span></div></div>
 <div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
@@ -417,6 +436,7 @@ function detailsFor([name,id,rank]){
   else label.append(weekFields[i],input)
   $('detailFields').append(label)
  }
+ showImports(weekData[id]?.imports||[])
  $('playerDetails').showModal()
 }
 function filterWeek(){
@@ -626,6 +646,135 @@ async function analyze(f){
  const data=check(p,width,windowed);cache.set(f.key,{until:Date.now()+300000,data});return data
 }
 let files=[],done=0
+const workColumn={'ПМП':10,'Таблетки':11,'Вакцинация':12,'Лечение':12,'ОМС':13,'ДМС':13}
+const fmtDay=d=>d.split('-').reverse().join('.')
+function monday(date){
+ const d=new Date(date+'T00:00:00Z')
+ d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7)
+ return isoDay(d)
+}
+function importGroups(){
+ const groups=new Map()
+ for(const f of files){
+  const d=f.result
+  if(!d||d.outside)continue
+  const points=manual.get(f.key)??d.points
+  if(!points&&!manual.has(f.key))continue
+  const date=d.date||$('unknownDate').value
+  if(!date||date<fromDate||(toDate&&date>toDate))continue
+  const day=monday(date)
+  if(!groups.has(day))groups.set(day,[])
+  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:manual.has(f.key)||!d.date})
+ }
+ return groups
+}
+function prepareTransfer(){
+ const box=$('transfer')
+ box.hidden=!files.length||done!==files.length
+ if(box.hidden)return
+ const missing=files.filter(f=>f.result&&!f.result.date&&manual.get(f.key)>0).length
+ $('missingDay').hidden=!missing
+ $('missingText').textContent='Дата для снимков без даты с ручными баллами ('+missing+')'
+ const select=$('targetWeek'),previous=select.value
+ select.replaceChildren()
+ for(const day of [...importGroups().keys()].sort()){
+  const end=isoDay(new Date(Date.parse(day)+6*86400000))
+  select.add(new Option(fmtDay(day)+' — '+fmtDay(end),day))
+ }
+ if([...select.options].some(o=>o.value===previous))select.value=previous
+ select.hidden=!select.length
+ previewTransfer()
+}
+function transferPlan(){
+ const id=$('targetId').value.trim().replace(/^#/,'')
+ const player=roster.find(r=>r[1]===id)
+ const day=$('targetWeek').value
+ const batch=importGroups().get(day)||[]
+ const key='bodycheck.week.v1.'+day
+ const data=JSON.parse(localStorage.getItem(key)||'{}')
+ const row=data[id]||{}
+ const log=new Map((row.imports||[]).map(entry=>[entry.key,entry]))
+ const items=batch.filter(x=>x.points||log.has(x.key))
+ const changes=items.filter(item=>{
+  const old=log.get(item.key)
+  return !old||old.points!==item.points||old.action!==item.action
+ })
+ return {id,player,day,items,key,data,row,log,changes}
+}
+function previewTransfer(){
+ $('writeReport').disabled=true
+ $('viewReport').hidden=true
+ const info=$('transferInfo')
+ try{
+  const {id,player,items,changes,log}=transferPlan()
+  
+  if(!items.length){info.textContent='Нет зачтённых снимков с датой в выбранном периоде.';return}
+  const name=player?player[0]+' · #'+id:id?'Статик не найден в составе':'Введите статик сотрудника'
+  const total=items.reduce((sum,x)=>sum+x.points,0)
+  const delta=changes.reduce((sum,x)=>sum+x.points-(log.get(x.key)?.points||0),0)
+  info.textContent=name+' · Снимков за неделю: '+items.length+' из '+files.length+' · Баллы: '+total
+  if(!player)return
+  $('viewReport').hidden=false
+  info.textContent+=changes.length?' · Изменение: '+(delta>=0?'+':'')+delta:' · Уже внесено'
+  $('writeReport').disabled=!changes.length
+ }catch{info.textContent='Хранилище браузера недоступно. Отчёт не изменён.'}
+}
+$('targetId').oninput=$('targetWeek').onchange=previewTransfer
+$('unknownDate').onchange=prepareTransfer
+$('writeReport').onclick=()=>{
+ try{
+  const {id,player,day,key,data,row,log,changes}=transferPlan()
+  if(!player||!day||!changes.length)return
+  function add(i,v){if(i&&v)row[i]=String(Math.max(0,Number(row[i]||0)+v))}
+  for(const item of changes){
+   const old=log.get(item.key)
+   if(!item.points){
+    add(workColumn[old.action],-1)
+    add(14,-old.points)
+    log.delete(item.key)
+    continue
+   }
+   if(old?.action!==item.action){
+    add(workColumn[old?.action],-1)
+    add(workColumn[item.action],1)
+   }
+   add(14,item.points-(old?.points||0))
+   log.set(item.key,item)
+  }
+  row.imports=[...log.values()];row[8]=!!(log.size||Number(row[14]));data[id]=row
+  localStorage.setItem(key,JSON.stringify(data))
+  weeks.set(key,data)
+  if(weekKey===key)loadWeek(day)
+  previewTransfer()
+  $('transferInfo').textContent=player[0]+' · Сохранено · Всего за неделю: '+row[14]+' б. в этом браузере'
+ }catch{$('transferInfo').textContent='Не удалось сохранить отчёт. Проверьте свободное место в браузере.'}
+}
+$('viewReport').onclick=()=>{
+ const {id,day}=transferPlan()
+ $('weekSearch').value=id;$('weekFilter').value=''
+ loadWeek(day);location.hash='weekly'
+}
+function showImports(items){
+ const list=$('importList')
+ list.replaceChildren()
+ for(const item of items){
+  const a=document.createElement('a')
+  a.href=item.open;a.target='_blank';a.rel='noopener noreferrer'
+  a.textContent=[fmtDay(item.date),item.clock,item.period,item.action==='?'?'Вручную':item.action,item.points+' б.'].join(' · ')
+  a.title=(item.camera?'Камера включена':'Камера не подтверждена')+(item.edited?' · Ручная правка':'')
+  list.append(a)
+  if(item.source&&/^https?:[/][/]/i.test(item.source)){
+   const source=document.createElement('a')
+   source.href=item.source;source.target='_blank';source.rel='noopener noreferrer'
+   source.textContent='Источник';source.style.fontSize='12px'
+   a.before(source)
+   source.style.float='right'
+  }
+ }
+ $('importCount').textContent='Зачтённые снимки · '+items.length
+ $('importDetails').hidden=!items.length
+ $('importDetails').open=false
+}
 function summary(){
  const counts=new Map;let points=0,ok=0,review=0
  for(const f of files){
@@ -634,6 +783,7 @@ function summary(){
  const v=manual.get(f.key)??f.result.points
  if(v){ok++;points+=v;let k=f.result.action;counts.set(k,(counts.get(k)||0)+1)}else if(!manual.has(f.key)&&!f.result.verified)review++
  }
+ prepareTransfer()
  $('total').textContent=points;$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
  $('foot').hidden=!done;$('foot').textContent=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')+'   Снимок открывается по названию. Баллы можно исправить в таблице.'
@@ -680,12 +830,13 @@ $('run').onclick=async e=>{
  const links=[...new Set(($('links').value.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(e.shiftKey)cache.clear()
+ $('targetId').value='';$('unknownDate').value=''
  $('run').disabled=true;$('links').disabled=true;$('alerts').textContent='';$('rows').replaceChildren();files=[];done=0;summary()
  $('msg').textContent='Открываем ссылки…';$('empty').textContent='Загружаем список снимков…';$('empty').hidden=false
  const lists=[],seen=new Set()
  try{
  await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
- lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.order=files.length;f.row=$('rows').insertRow();files.push(f);render(f)}))
+ lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.source=links[j];f.order=files.length;f.row=$('rows').insertRow();files.push(f);render(f)}))
  $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
  await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
  $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
