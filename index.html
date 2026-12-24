@@ -33,52 +33,90 @@ tr.outside td{background:#edf0f4;color:#586475}
 #team td:nth-child(2){color:#45617c;font-variant-numeric:tabular-nums}
 #team tr:hover td{background:#edf9f6}
 #team[hidden],#checks[hidden]{display:none}
-#weekly{scroll-margin-top:180px}
+#weekly{scroll-margin-top:180px;font-variant-numeric:tabular-nums;padding-bottom:30px}
 .tabs{flex-wrap:wrap}
-#weekly[hidden]{display:none}
-#weekly .weekTools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-#weekly input,#weekly select,#weekly textarea{font:inherit;padding:8px;border:1px solid #c7d5e3;border-radius:7px;background:white;color:#172e46;width:auto;max-width:100%;text-align:left}
-#weekly button{padding:9px 13px}
-#weekly .weekStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:18px 0}
-.weekStats div{background:#eef5fa;border-radius:10px;padding:10px 14px;color:#435d77;font-size:14px}
-.weekStats strong{display:block;font-size:21px;color:#14304b}
-.weekStats div:last-child{background:#d8f6ed}
-.weekScroll{overflow:auto;max-height:58vh;margin-top:14px;border:1px solid #dce6ed;border-radius:10px}
-#weekly table{border-collapse:separate;border-spacing:0;font-size:14px}
-#weekly td,#weekly th{padding:8px;text-align:center;white-space:normal;min-width:84px}
-#weekly th{position:sticky;top:0;z-index:2;background:#e8eff6}
-#weekly td{background:white}
-#weekly tr:hover td{background:#f3f9fc}
-#weekly tr>:first-child{position:sticky;left:0;text-align:left;min-width:174px;z-index:1;box-shadow:1px 0 #dce6ed}
-#weekly th:first-child{z-index:3}
-#weekRows input{width:100px}
-#weekRows input[type=number]{width:76px}
-#weekRows input[type=checkbox]{width:19px;height:19px;accent-color:#137765}
-#weekRows td:last-child input{width:235px}
-#weekNotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}
-#weekNotes textarea{display:block;width:100%;min-height:88px;margin-top:6px}
-@media(max-width:620px){.tabs a{font-size:14px;padding:9px 6px}#weekly tr>:first-child{min-width:113px}#weekly section{padding:12px}}
+.wtitle,.weekTools,.wfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wtitle,.wfoot{justify-content:space-between}
+.wtitle{margin:24px 0 18px}
+.wtitle h1{margin:0}
+.weekTools button,#detailClose,.calendar,#weekly select,#weekSearch{border:1px solid #d3dfeb;background:white;color:#27415d;font:inherit;font-size:14px;padding:0 13px;height:38px;border-radius:9px}
+.weekTools button:hover,#detailClose:hover{background:#e1f2f0}
+#prevWeek,#nextWeek,#detailClose{font-size:24px;width:38px;padding:0}
+.calendar{display:flex;align-items:center;gap:9px}
+#weekDate{width:20px;color:transparent;padding:0;background:none;border:0}
+#weekDate::-webkit-datetime-edit{display:none}
+#weekDate::-webkit-calendar-picker-indicator{cursor:pointer;margin:0}
+.weekStats{display:grid;grid-template-columns:1.4fr repeat(5,1fr);background:white;border-radius:16px;border:1px solid #dbe3ec;overflow:hidden;margin-bottom:20px}
+.weekStats div{padding:16px 20px;color:#516980;font-size:14px;border-right:1px solid #e6edf3}
+.weekStats strong{display:block;font-size:25px;color:#172e49;margin-top:3px}
+.weekStats div:first-child strong{color:#007869}
+.weekStats div:last-child{background:#15324d;color:#dbe8f6;border:0}
+.weekStats div:last-child strong{color:#60e6cb}
+.wpanel{padding:0;overflow:hidden}
+.wpanel .weekTools{padding:18px 22px}
+#weekCount{margin-right:auto}
+#weekSearch{width:250px;text-align:left}
+.weekScroll{max-height:62vh;overflow:auto}
+#weekly table{border-spacing:0;border-collapse:separate;table-layout:fixed}
+#weekly td,#weekly th{text-align:center;padding:11px 3px;border-color:#e7edf4}
+#weekly th{position:sticky;top:0;background:#eef3f8;z-index:1;font-size:13px}
+#weekly tr>:first-child{width:31%;text-align:left;padding-left:22px}
+#weekly tr>:nth-child(2){width:14%}
+#weekly tr:hover td{background:#f7fbfc}
+#weekly .person{display:flex;align-items:center;gap:12px;background:none;color:#152d46;text-align:left;padding:0;width:100%;font-size:15px}
+.person b{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:#e0f5f0;color:#106555;font-size:13px}
+tr:nth-child(3n+2) .person b{background:#e6eeff;color:#3d5b9d}
+tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
+.person span{white-space:normal;overflow-wrap:anywhere}
+.person small{display:block;font-weight:400;font-size:13px;margin-top:2px}
+.person:hover span{color:#007869}
+#weekRows input[type=number]{width:82%;max-width:78px;font:inherit;font-weight:500;padding:7px 1px;border:1px solid transparent;background:#f4f7fa;appearance:textfield}
+#weekRows input::-webkit-inner-spin-button{appearance:none}
+#weekRows input::placeholder{color:#8194aa}
+#weekRows td:last-child input[type=number]{background:#e9f8f4;color:#046859;font-weight:700}
+#weekly .reportToggle{background:#f1f3f7;color:#5c697d;font-size:13px;padding:6px 11px;border-radius:20px}
+#weekly .reportToggle[aria-pressed=true]{background:#d8f6ee;color:#006e5c}
+.wfoot,#wempty{padding:14px 22px;color:#566b81;font-size:13px}
+.wdetails{margin:16px 0;padding:17px 22px;background:white;border-radius:14px;border:1px solid #dbe3ec}
+.wdetails summary{cursor:pointer;font-weight:600}
+#weekNotes,#detailFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+#weekly textarea,#detailFields input:not([type=checkbox]){width:100%;margin:6px 0 0;padding:9px;font:inherit;text-align:left}
+#playerDetails{width:510px;color:#19314c}
+#playerDetails .wtitle{margin:0 0 6px}
+#detailFields label,#weekNotes label{font-size:14px;color:#435a73}
+#detailFields label:last-child{grid-column:1/-1}
+#detailFields input[type=checkbox]{width:17px;height:17px;accent-color:#087d70;vertical-align:middle}
+#detailDone{margin-top:18px;width:100%}
+@media(max-width:900px){.weekStats{grid-template-columns:repeat(3,1fr)}.weekStats div{padding:10px 14px}.weekStats strong{font-size:20px}.person b{display:none}#weekly tr>:first-child{padding-left:12px}}
+@media(max-width:760px){
+.tabs a{font-size:14px;padding:9px 6px}.weekTools{gap:6px}.wpanel .weekTools{padding:14px}#weekSearch{order:3;width:100%}
+#weekly thead{display:none}#weekly table,#weekRows{display:block}#weekRows tr:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 10px;border-top:1px solid #dbe3ec}
+#weekly tr td{width:auto!important;border:none;padding:4px 1px!important}
+#weekly tr td:first-child{grid-column:span 3}#weekly tr td:nth-child(2){grid-column:span 2;text-align:right}
+#weekly tr td[data-title]:before{content:attr(data-title);display:block;font-size:12px;color:#536981;margin:5px 0}
+#weekRows input[type=number]{width:94%}#weekNotes{grid-template-columns:1fr}.calendar{padding:0 6px;font-size:12px}#currentWeek{padding:0 7px}.weekStats div{font-size:12px;padding:9px}
+}
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
 <main><div class="tabs"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></div>
 <div id="weekly" hidden>
-<h1>Недельный отчёт</h1>
-<section>
-<div class="weekTools"><button class="subtle" id="prevWeek" aria-label="Предыдущая неделя">←</button>
-<label>Дата недели <input type="date" id="weekDate"></label>
-<button class="subtle" id="nextWeek" aria-label="Следующая неделя">→</button>
-<strong id="weekLabel"></strong>
-<button class="subtle" id="currentWeek">Сегодня</button></div>
-<p class="note">Срок сдачи — с 00:00 четверга до 23:59 субботы. <span id="weekSave" role="status"></span></p>
+<div class="wtitle"><h1>Недельный отчёт</h1><div class="weekTools">
+<button id="prevWeek" aria-label="Предыдущая неделя">‹</button>
+<label class="calendar"><strong id="weekLabel"></strong><input type="date" aria-label="Дата недели" id="weekDate"></label>
+<button id="nextWeek" aria-label="Следующая неделя">›</button>
+<button id="currentWeek">Сегодня</button></div></div>
 <div class="weekStats" id="weekStats"></div>
-<div class="weekTools"><input id="weekSearch" type="search" placeholder="Имя или статик" aria-label="Поиск в отчёте">
-<select id="weekFilter" aria-label="Статус отчёта"><option value="">Все сотрудники</option><option value="yes">Сдали отчёт</option><option value="no">Не сдали отчёт</option></select>
-<small id="weekCount"></small></div>
-<div class="weekScroll" tabindex="0" aria-label="Таблица недельного отчёта"><table>
-<thead><tr id="weekHead"></tr></thead><tbody id="weekRows"></tbody></table></div>
-<p class="note">Прокрутите таблицу вправо, чтобы увидеть все поля. Баллы вводятся вручную. Итоги сверху учитывают весь состав.</p>
+<section class="wpanel">
+<div class="weekTools"><h2>Сотрудники</h2><small id="weekCount"></small>
+<input id="weekSearch" type="search" placeholder="Поиск по имени или статику" aria-label="Поиск в отчёте">
+<select id="weekFilter" aria-label="Статус отчёта"><option value="">Все статусы</option><option value="yes">Сдали отчёт</option><option value="no">Не сдали отчёт</option></select></div>
+<div class="weekScroll"><table><thead><tr id="weekHead"></tr></thead><tbody id="weekRows"></tbody></table>
+<p id="wempty" hidden>Нет сотрудников с такими параметрами.</p></div>
+<div class="wfoot"><span>Нажмите на имя, чтобы открыть карточку сотрудника.</span><span id="weekSave" role="status"></span></div>
 </section>
-<section><h2>Итоги недели</h2><div id="weekNotes"></div></section>
+<details class="wdetails"><summary>Премии, письмо министра и выговоры</summary><div id="weekNotes"></div></details>
+<p class="note">Срок сдачи — с 00:00 четверга до 23:59 субботы. Баллы вводятся вручную. Итоги учитывают весь состав.</p>
+<dialog id="playerDetails"><div class="wtitle"><h2 id="detailName"></h2><button aria-label="Закрыть карточку" id="detailClose">×</button></div><small id="detailInfo"></small><div id="detailFields"></div><button id="detailDone">Готово</button></dialog>
 </div>
 <div id="team" hidden><h1>Состав</h1><section>
 <div class="tools"><input id="findPlayer" type="search" aria-label="Поиск игрока" placeholder="Имя или статик">
@@ -135,6 +173,7 @@ function showPlayers(){
  $('noPlayers').hidden=!!body.rows.length
 }
 $('findPlayer').oninput=$('rankFilter').onchange=showPlayers
+const columns=['Сотрудник','Отчёт','ПМП','Таблетки','Уколы','Полисы','Баллы']
 const weekFields=['Сотрудник','Статик','Ранг','Неделя (полная)','Принят','Дата последнего повышения','Выговор за недельник','Выговор за повышение','Отчёт','Отпуск','ПМП шт.','Табл. шт.','Уколы шт.','Полис шт.','Баллы','Комментарий']
 const noteFields=['Основные премии','Премии из кармана','Письмо министра','Выговоры']
 const weeks=new Map()
@@ -150,7 +189,7 @@ function weekTotals(){
   const total=roster.reduce((sum,[,id])=>sum+Number(weekData[id]?.[i]||0),0)
   const item=document.createElement('div'),value=document.createElement('strong')
   value.textContent=i===8?total+' / '+roster.length:total
-  item.append(i===8?'Сдали отчёт':weekFields[i],value);box.append(item)
+  item.append(i===8?'Сдали отчёт':columns[i-8],value);box.append(item)
  }
 }
 function saveWeek(){
@@ -178,6 +217,20 @@ function weekInput(id,i,label,type){
  input.onchange=()=>{if(!input.validity.valid)input.value=weekData[id]?.[i]??''}
  return input
 }
+$('detailDone').onclick=$('detailClose').onclick=()=>$('playerDetails').close()
+function detailsFor([name,id,rank]){
+ $('detailName').textContent=name
+ $('detailInfo').textContent='#'+id+' · Ранг '+rank+' · '+$('weekLabel').textContent
+ $('detailFields').replaceChildren()
+ for(const i of [3,9,4,5,6,7,15]){
+  const label=document.createElement('label')
+  const input=weekInput(id,i,weekFields[i],i===3?'number':i===6||i===7?'checkbox':i===15?'notes':'text')
+  if(input.type==='checkbox')label.append(input,' '+weekFields[i])
+  else label.append(weekFields[i],input)
+  $('detailFields').append(label)
+ }
+ $('playerDetails').showModal()
+}
 function filterWeek(){
  const term=$('weekSearch').value.toLowerCase().trim().replace(/^#/,'')
  const filter=$('weekFilter').value
@@ -187,6 +240,7 @@ function filterWeek(){
   $('weekRows').rows[j].hidden=!match
   if(match)shown++
  })
+ $('wempty').hidden=shown>0
  $('weekCount').textContent=shown+' из '+roster.length
 }
 function loadWeek(day,offset=0){
@@ -206,12 +260,28 @@ function loadWeek(day,offset=0){
  const body=$('weekRows');body.replaceChildren()
  for(const player of roster){
   const [name,id]=player,row=body.insertRow()
-  weekFields.forEach((field,i)=>{
-   const cell=row.insertCell()
-   if(i<3){cell.textContent=i===1?'#'+id:player[i];return}
-   const type=i>=6&&i<=8?'checkbox':i===3||i>=10&&i<=14?'number':'text'
-   cell.append(weekInput(id,i,field+' · '+name,type))
-  })
+  const person=document.createElement('button'),initials=document.createElement('b'),title=document.createElement('span'),meta=document.createElement('small')
+  person.className='person';person.onclick=()=>detailsFor(player)
+  initials.textContent=name.split(/\s+/).slice(-2).map(s=>s[0]).join('')
+  meta.textContent='#'+id+'  ·  Ранг '+player[2]
+  title.append(name,meta);person.append(initials,title);row.insertCell().append(person)
+  const toggle=document.createElement('button')
+  toggle.className='reportToggle'
+  function refreshStatus(){
+   const submitted=!!weekData[id]?.[8]
+   toggle.setAttribute('aria-pressed',String(submitted))
+   toggle.textContent=submitted?'✓ Сдан':'Не сдан'
+   toggle.setAttribute('aria-label','Отчёт · '+name+' · '+toggle.textContent)
+  }
+  toggle.onclick=()=>{
+   weekData[id]??={};weekData[id][8]=!weekData[id][8]
+   refreshStatus();saveWeek();weekTotals();filterWeek()
+  }
+  refreshStatus();row.insertCell().append(toggle)
+  for(let i=10;i<=14;i++){
+   const cell=row.insertCell(),input=weekInput(id,i,weekFields[i]+' · '+name,'number')
+   cell.dataset.title=columns[i-8];input.placeholder='—';cell.append(input)
+  }
  }
  $('weekNotes').replaceChildren()
  noteFields.forEach((title,i)=>{
@@ -220,7 +290,7 @@ function loadWeek(day,offset=0){
  })
  weekTotals();filterWeek()
 }
-for(const title of weekFields){
+for(const title of columns){
  const th=document.createElement('th');th.textContent=title;$('weekHead').append(th)
 }
 $('weekSearch').oninput=$('weekFilter').onchange=filterWeek
