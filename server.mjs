@@ -57,7 +57,10 @@ async function archive(request,env){
  const out=(body,status=200)=>Response.json(body,{status,headers:archiveHeaders})
  const fail=(error,status=400)=>out({error},status)
  if(request.method==='OPTIONS')return new Response(null,{headers:archiveHeaders})
- if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return fail('Неверный запрос')
+ const origin=request.headers.get('origin')
+ const mime=request.headers.get('content-type')?.split(';')[0]
+ const trusted=origin===archiveHeaders['Access-Control-Allow-Origin']||origin===new URL(request.url).origin
+ if(request.method!=='POST'||!(mime==='application/json'||(mime==='text/plain'&&trusted)))return fail('Неверный запрос')
  const db=env.DB
  const sql=(q,...args)=>db.prepare(q).bind(...args)
  const {op,week,player,data,version,confirm}=await request.json()

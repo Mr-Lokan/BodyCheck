@@ -420,12 +420,28 @@ function weekTotals(){
 }
 let pending=Promise.resolve(),loading=0,transferring=0,saving=0
 const versions=new Map()
-const endpoint=(['mr-lokan.github.io'].includes(location.hostname)?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':'')+'/archive'
+const onPages=location.hostname==='mr-lokan.github.io'
+const backend='https://bodycheck-lokan.transparenttoast1024.chatgpt.site'
+const endpoint=(onPages?backend:'')+'/archive'
 async function apiDB(op,args={}){
- const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(20000)})
- const result=await r.json()
- if(!r.ok)throw Error(result.error||'Ошибка базы данных')
- return result
+ const read=op==='list'||op==='read'
+ for(let attempt=0;attempt<3;attempt++){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),15000)
+  let response,result
+  try{
+   response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':onPages&&attempt!==1?'text/plain;charset=UTF-8':'application/json'},body:JSON.stringify({op,...args}),signal:controller.signal})
+   result=await response.json()
+  }catch{
+   if(read&&attempt<2&&navigator.onLine){await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));continue}
+   throw Error(!navigator.onLine?'Нет подключения к интернету.':read?'Не удалось подключиться к базе. Проверьте доступ к домену chatgpt.site и нажмите «Обновить».':'Сервер не подтвердил запись. Проверьте результат после обновления недели.')
+  }finally{clearTimeout(timer)}
+  if(!response.ok){
+   if(read&&attempt<2&&response.status>=500)continue
+   throw Error(result.error||'Ошибка сервера '+response.status)
+  }
+  return result
+ }
 }
 function setEditing(ready){
  for(const item of document.querySelectorAll('#weekly .wpanel,#weekly .weekStats,#weekly .wdetails'))item.hidden=!ready
@@ -545,7 +561,7 @@ async function loadWeek(day,offset=0){
  const seq=++loading
  setEditing(false)
  $('dbMessage').textContent='Загрузка…'
- $('resetWeek').disabled=true
+ $('resetWeek').disabled=$('resetAll').disabled=$('migrate').disabled=true
  try{
   await pending
   const [list]=await Promise.all([apiDB('list'),readArchive(key)])
@@ -555,10 +571,20 @@ async function loadWeek(day,offset=0){
   for(const date of list.weeks)$('savedWeeks').add(new Option(fmtDay(date),date))
   $('weekSave').textContent='Общая база · автосохранение'
   $('dbMessage').textContent=''
-  $('resetWeek').disabled=false
+  $('resetWeek').disabled=$('resetAll').disabled=$('migrate').disabled=false
   $('migrate').hidden=!Object.keys(legacy(key)).some(id=>!Object.keys(weeks.get(key)[id]||{}).length)
   setEditing(true)
- }catch(err){$('dbMessage').textContent=err.message;return}
+ }catch(err){
+  if(seq!==loading)return
+  $('dbMessage').textContent=err.message+' '
+  if(onPages){
+   const direct=document.createElement('a')
+   direct.href=backend+'/#weekly';direct.target='_blank';direct.rel='noopener noreferrer'
+   direct.textContent='Открыть недельник напрямую'
+   $('dbMessage').append(direct)
+  }
+  return
+ }
  weekData=weeks.get(weekKey)
  const body=$('weekRows');body.replaceChildren()
  for(const player of roster){

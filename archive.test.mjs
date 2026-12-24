@@ -30,3 +30,8 @@ await call('save',{data,version:2})
 await call('reset',{week:'all',confirm})
 assert.equal((await call('list')).weeks.length,0)
 console.log('Public archive checks passed')
+
+for(const [origin,status] of [['https://mr-lokan.github.io',200],['https://other.example',400]]){
+ const r=await app.fetch(new Request('https://localhost/archive',{method:'POST',headers:{Origin:origin,'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({op:'list'})}),{DB})
+ assert.equal(r.status,status)
+}
