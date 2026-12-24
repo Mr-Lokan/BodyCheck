@@ -119,7 +119,14 @@ function check(p,width=1920,windowed=false){
  let oms=Score(p,"oms",end-30,cy-7,6),dms=Score(p,"dms",end-30,cy-7,6);
  if(Math.abs(oms-dms)<.02)dms=Math.max(dms,Score(p,"dms2",end-31,cy-7,6));if(Math.max(oms,dms)>.70&&Math.abs(oms-dms)>.012)action=oms>dms?"ОМС":"ДМС";
  if(action!="?")break;}
- if(green<65)continue; cy=baseY; if(windowed&&Score(p,"notice",802,cy-6,6)>.78)action="ПМП"; else if(MatchText(p,"heal",799,cy-7,7))action="Лечение";
+ if(green<65)continue; cy=baseY; if(windowed){
+ // The short treatment prefix also matches vaccination. Check the longer word first.
+ if(Score(p,"notice",802,cy-6,6)>.78)action="ПМП";
+ else if(Score(p,"vaccine",802,cy-6,6)>.74)action="Вакцинация";
+ else if(Score(p,"heal",802,cy-6,6)>.78)action="Лечение";
+ if(action!="?")break;
+ }
+ if(MatchText(p,"heal",799,cy-7,7))action="Лечение";
  else if(MatchText(p,"vaccine",799,cy-7,7))action="Вакцинация";
  else if(MatchText(p,"notice",799,cy-6,7))action="ПМП";
  if(action!="?")break;
