@@ -75,7 +75,7 @@ function Digits(p,starts,width,contrast=37){
  if(p[a]>172)bright++;
  if(Math.abs(p[a]-p[a+3])>contrast||Math.abs(p[a]-p[a+5760])>contrast)edges++;}
  if(edges<10||bright<7)return false;}return true;}
-function check(p,width=1920){
+function check(p,width=1920,windowed=false){
  const delta=Math.round((1920-width)*.021);
  let camera=false;let shift=delta;
  for(let dx of [0,175]){
@@ -97,6 +97,15 @@ function check(p,width=1920){
    if(camera)break
   }
  }
+ if(windowed){
+  shift=-4
+  let red=0
+  for(let y=802;y<=817;y++)for(let x=273;x<=288;x++){
+   const a=(y*1920+x)*3
+   if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++
+  }
+  camera=red>=35&&red<145&&Score(p,"cam",73,806,6)>.81
+ }
  let action="?";
  for(let baseY of [1016,961,906,882,851,827]){
  let cy=baseY,green=0,sum=0;
@@ -110,7 +119,7 @@ function check(p,width=1920){
  let oms=Score(p,"oms",end-30,cy-7,6),dms=Score(p,"dms",end-30,cy-7,6);
  if(Math.abs(oms-dms)<.02)dms=Math.max(dms,Score(p,"dms2",end-31,cy-7,6));if(Math.max(oms,dms)>.70&&Math.abs(oms-dms)>.012)action=oms>dms?"ОМС":"ДМС";
  if(action!="?")break;}
- if(green<65)continue; cy=baseY; if(MatchText(p,"heal",799,cy-7,7))action="Лечение";
+ if(green<65)continue; cy=baseY; if(windowed&&Score(p,"notice",802,cy-6,6)>.78)action="ПМП"; else if(MatchText(p,"heal",799,cy-7,7))action="Лечение";
  else if(MatchText(p,"vaccine",799,cy-7,7))action="Вакцинация";
  else if(MatchText(p,"notice",799,cy-6,7))action="ПМП";
  if(action!="?")break;
@@ -123,6 +132,7 @@ function check(p,width=1920){
  if(MatchText(p,"wrap",799,cy+17,3)||MatchText(p,"end",1077,cy-7,3,32)){action="Отмена вызова";break;}
  }}
  if(action=="Лечение"&&Pills(p))action="Таблетки";
+if(windowed)p=p.subarray(4*1920*3);
 let date=Array.from({length:13},(_,k)=>k-10).some(dx=>Digits(p,[367,373,381,387,397,403,409,415].map(x=>x+dx+shift),6,23));
  let clock=ReadClock(p,318+shift);
  let hour=clock=="?"?-1:Number.parseInt(clock.substring(0,2));

@@ -143,13 +143,16 @@ async function analyze(f){
  }
  if(!bmp)bmp=await createImageBitmap(await api('image',f.image))
  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080
- const ctx=canvas.getContext('2d',{willReadFrequently:true});const width=Math.round(bmp.width*1080/bmp.height)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});const windowed=bmp.width===1920&&bmp.height===1061
+ const width=windowed?1920:Math.round(bmp.width*1080/bmp.height)
+ if(windowed)ctx.drawImage(bmp,0,0)
+ else
  ctx.drawImage(bmp,(1920-width)/2,0,width,1080)
  if(width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
  bmp.close()
  const a=ctx.getImageData(0,0,1920,1080).data,p=new Uint8Array(1920*1080*3);canvas.width=0
  for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
- const data=check(p,width);cache.set(f.key,{until:Date.now()+300000,data});return data
+ const data=check(p,width,windowed);cache.set(f.key,{until:Date.now()+300000,data});return data
 }
 let files=[],done=0
 function summary(){
