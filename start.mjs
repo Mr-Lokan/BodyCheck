@@ -8,6 +8,10 @@ let pool,DB
 if(process.env.DATABASE_URL||process.env.PGHOST){
  const {connect,adapter}=await import('./postgres.mjs')
  pool=await connect()
+ if(process.env.IMPORT_D1_ONCE==='yes'){
+  const {bootstrap}=await import('./migrate.mjs')
+  await bootstrap(pool)
+ }
  DB=adapter(pool)
 }
 const server=createServer(async(req,res)=>{

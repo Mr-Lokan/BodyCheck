@@ -27,6 +27,27 @@ export async function source(op,week){
  if(!res.ok)throw Error('Source unavailable')
  return res.json()
 }
+// Render Free has no pre-deploy hook. Only bootstrap a new, empty target.
+export async function bootstrap(pool,read=source){
+ const client=await pool.connect()
+ try{
+  await client.query('BEGIN')
+  await client.query('LOCK TABLE reports IN SHARE ROW EXCLUSIVE MODE')
+  await client.query('CREATE TABLE IF NOT EXISTS bodycheck_imports (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())')
+  const claimed=await client.query("INSERT INTO bodycheck_imports(name) VALUES('d1-v1') ON CONFLICT DO NOTHING")
+  if(claimed.rowCount){
+   const existing=await client.query('SELECT 1 FROM reports LIMIT 1')
+   if(existing.rowCount)throw Error('Target not empty. Disable IMPORT_D1_ONCE and verify manually.')
+   const counts=await migrate(client,read)
+   if(!counts.records)throw Error('Empty source. Review before publishing.')
+   console.log('Verified initial archive',counts)
+  }
+  await client.query('COMMIT')
+ }catch(e){
+  await client.query('ROLLBACK')
+  throw Error('Initial import aborted: '+(e.code||'check source and target'))
+ }finally{client.release()}
+}
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
  const pool=await connect()
  const client=await pool.connect()

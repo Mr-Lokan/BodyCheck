@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: bodycheck
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: IMPORT_D1_ONCE
+        value: "yes"
