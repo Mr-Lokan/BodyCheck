@@ -52,7 +52,60 @@ async function list(link){
  if(!result.length)throw Error("Нет доступных снимков. Проверьте права доступа.")
  return result
 }
-export default {async fetch(request){
+const archiveHeaders={'Cache-Control':'no-store','Access-Control-Allow-Origin':'https://mr-lokan.github.io','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+async function archive(request,env){
+ const out=(body,status=200)=>Response.json(body,{status,headers:archiveHeaders})
+ const fail=(error,status=400)=>out({error},status)
+ if(request.method==='OPTIONS')return new Response(null,{headers:archiveHeaders})
+ if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return fail('Неверный запрос')
+ const db=env.DB,now=Date.now()
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ const {op,password,week,player,data,version,confirm}=await request.json()
+ const token=request.headers.get('authorization')?.match(/^Bearer ([a-f0-9-]{72})$/)?.[1]
+ const session=token&&await sql('SELECT role FROM archive_sessions WHERE token=? AND expires>?',token,now).first()
+ if(op!=='login'&&!session)return fail('Войдите в архив',401)
+ if(op==='login'||op==='reset'){
+  const client=(request.headers.get('cf-connecting-ip')||'default')+':'+op
+  const counter=await sql('INSERT INTO archive_limits VALUES(?,1,?) ON CONFLICT(client) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END, until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts',client,now+300000,now,now).first()
+  if(counter.attempts>6)return fail('Слишком много попыток. Повторите через 5 минут.',429)
+  const role=typeof password==='string'&&password&&(password===env.ARCHIVE_OWNER?'owner':password===env.ARCHIVE_TEAM?'team':'')
+  if(!role)return fail('Неверный пароль',403)
+  if(op==='reset'){
+   if(role!=='owner'||session.role!=='owner'||confirm!=='СБРОСИТЬ')return fail('Только для владельца',403)
+   if(week!=='all'&&!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Выберите неделю')
+   await db.batch([sql("UPDATE reports SET payload='{}',version=version+1 WHERE week=? OR ?='all'",week,week),sql('DELETE FROM archive_sessions WHERE token<>?',token)])
+   return out({ok:true})
+  }
+  const auth=crypto.randomUUID()+crypto.randomUUID()
+  await db.batch([sql('DELETE FROM archive_limits WHERE client=? OR until_ms<=?',client,now),sql('DELETE FROM archive_sessions WHERE expires<=?',now),sql('INSERT INTO archive_sessions VALUES(?,?,?)',auth,role,now+43200000)])
+  return out({token:auth,role})
+ }
+ if(op==='logout'){await sql('DELETE FROM archive_sessions WHERE token=?',token).run();return out({ok:true})}
+ if(op==='list')return out({role:session.role,weeks:(await db.prepare("SELECT DISTINCT week FROM reports WHERE payload<>'{}' ORDER BY week DESC").all()).results.map(r=>r.week)})
+ if(!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Неверная неделя')
+ if(op==='read'){
+  const rows=await sql('SELECT player,payload,version FROM reports WHERE week=?',week).all()
+  const values={},versions={}
+  for(const r of rows.results){values[r.player]=JSON.parse(r.payload);versions[r.player]=r.version}
+  return out({values,versions})
+ }
+ if(op!=='save'||typeof player!=='string'||! /^(?:[0-9]{1,12}|notes)$/.test(player)||!Number.isSafeInteger(version)||!data||typeof data!=='object'||Array.isArray(data))return fail('Ошибка записи')
+ if(Object.keys(data).some(k=>!(/^(?:[0-9]|1[0-5]|imports)$/.test(k))))return fail('Неизвестное поле')
+ for(const [k,v] of Object.entries(data)){
+  if(k==='imports'){
+   if(!Array.isArray(v)||v.some(x=>!x||typeof x.key!=='string'||!Number.isSafeInteger(x.points)||!/^https?:\/\//i.test(x.open)||!/^\d{4}-\d\d-\d\d$/.test(x.date)))return fail('Ошибка списка снимков')
+  }else if(!['string','boolean','number'].includes(typeof v))return fail('Неверный формат')
+ }
+ const payload=JSON.stringify(data)
+ if(new TextEncoder().encode(payload).length>1800000)return fail('Слишком большой отчёт')
+ const result=await (version===0?sql('INSERT OR IGNORE INTO reports VALUES(?,?,?,1)',week,player,payload):sql('UPDATE reports SET payload=?,version=version+1 WHERE week=? AND player=? AND version=?',payload,week,player,version)).run()
+ if(!result.meta.changes)return fail('Запись уже изменена. Обновите неделю и повторите.',409)
+ return out({version:version+1})
+}
+export default {async fetch(request,env){
+ if(new URL(request.url).pathname==='/archive'){
+  try{return await archive(request,env)}catch(err){console.error(err.message);return Response.json({error:'База временно недоступна'},{status:503,headers:archiveHeaders})}
+ }
  const path=new URL(request.url).pathname
  if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'no-referrer'}})
  if(request.method!=='POST')return new Response(null,{status:404})
