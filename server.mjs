@@ -1,5 +1,5 @@
 const page=/*PAGE*/""
-const json=x=>Response.json(x,{headers:{"Cache-Control":"no-store"}})
+const json=x=>Response.json(x,{headers:{"Cache-Control":"no-store","Access-Control-Allow-Origin":"https://mr-lokan.github.io"}})
 async function get(url){
  for(let j=0;j<6;j++){
   const u=new URL(url)
@@ -49,7 +49,7 @@ export default {async fetch(request){
   if(path==='/image'){
    const r=await get(url),type=r.headers.get('content-type')||''
    if(!/^image\/(png|jpe?g|webp|avif|gif)/i.test(type)&&!type.includes('octet-stream'))throw Error("Нет доступа к изображению")
-   return new Response(r.body,{headers:{'Content-Type':'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}})
+   return new Response(r.body,{headers:{'Content-Type':'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://mr-lokan.github.io'}})
   }
  }catch(e){return json({error:e.message})}
  return new Response(null,{status:404})
