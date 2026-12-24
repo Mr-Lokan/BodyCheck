@@ -60,8 +60,11 @@ tr.outside td{background:#edf0f4;color:#586475}
 #weekly table{border-spacing:0;border-collapse:separate;table-layout:fixed}
 #weekly td,#weekly th{text-align:center;padding:11px 3px;border-color:#e7edf4}
 #weekly th{position:sticky;top:0;background:#eef3f8;z-index:1;font-size:13px}
-#weekly tr>:first-child{width:31%;text-align:left;padding-left:22px}
-#weekly tr>:nth-child(2){width:14%}
+#weekly tr>:first-child{width:27%;text-align:left;padding-left:22px}
+#weekly tr>:nth-child(2){width:11%}
+#weekly tr>:nth-child(3){width:12%}
+#weekRows .staticId{color:#365674;font-weight:600;user-select:all;white-space:nowrap}
+@media(min-width:761px) and (max-width:900px){#weekRows .staticId{font-size:13px}#weekly .reportToggle{padding:6px}}
 #weekly tr:hover td{background:#f7fbfc}
 #weekly .person{display:flex;align-items:center;gap:12px;background:none;color:#152d46;text-align:left;padding:0;width:100%;font-size:15px}
 .person b{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:#e0f5f0;color:#106555;font-size:13px}
@@ -92,7 +95,8 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 .tabs a{font-size:14px;padding:9px 6px}.weekTools{gap:6px}.wpanel .weekTools{padding:14px}#weekSearch{order:3;width:100%}
 #weekly thead{display:none}#weekly table,#weekRows{display:block}#weekRows tr:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 10px;border-top:1px solid #dbe3ec}
 #weekly tr td{width:auto!important;border:none;padding:4px 1px!important}
-#weekly tr td:first-child{grid-column:span 3}#weekly tr td:nth-child(2){grid-column:span 2;text-align:right}
+#weekly tr td:first-child{grid-column:span 3;grid-row:span 2;align-self:center}
+#weekly tr td:nth-child(2),#weekly tr td:nth-child(3){grid-column:span 2;text-align:right}
 #weekly tr td[data-title]:before{content:attr(data-title);display:block;font-size:12px;color:#536981;margin:5px 0}
 #weekRows input[type=number]{width:94%}#weekNotes{grid-template-columns:1fr}.calendar{padding:0 6px;font-size:12px}#currentWeek{padding:0 7px}.weekStats div{font-size:12px;padding:9px}
 }
@@ -471,8 +475,10 @@ function loadWeek(day,offset=0){
   const person=document.createElement('button'),initials=document.createElement('b'),title=document.createElement('span'),meta=document.createElement('small')
   person.className='person';person.onclick=()=>detailsFor(player)
   initials.textContent=name.split(/\s+/).slice(-2).map(s=>s[0]).join('')
-  meta.textContent='#'+id+'  ·  Ранг '+player[2]
+  meta.textContent='Ранг '+player[2]
   title.append(name,meta);person.append(initials,title);row.insertCell().append(person)
+  const staticCell=row.insertCell()
+  staticCell.className='staticId';staticCell.textContent='#'+id
   const toggle=document.createElement('button')
   toggle.className='reportToggle'
   function refreshStatus(){
@@ -498,7 +504,7 @@ function loadWeek(day,offset=0){
  })
  weekTotals();filterWeek()
 }
-for(const title of columns){
+for(const title of [columns[0],'Статик',...columns.slice(1)]){
  const th=document.createElement('th');th.textContent=title;$('weekHead').append(th)
 }
 $('weekSearch').oninput=$('weekFilter').onchange=filterWeek
