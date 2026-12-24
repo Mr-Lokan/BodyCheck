@@ -18,7 +18,7 @@
 </style>
 <header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
 <main><h1>Проверка скриншотов</h1>
-<section><div class="flex"><label for="links"><b>Ссылки на папки и снимки</b></label><small>Google Диск · Яндекс Диск · Fotora</small></div>
+<section><div class="flex"><label for="links"><b>Ссылки на папки и снимки</b></label><small>Google Диск · Яндекс Диск · Fotora · Pixsafe</small></div>
 <textarea id="links" rows="2" placeholder="Вставьте одну или несколько публичных ссылок"></textarea><div id="alerts"></div>
 <div class="flex"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><button id="run">Проверить</button></div></section>
 <nav><article>Снимки<b id="n">0</b></article><article>Зачтено<b id="ok">0</b></article><article>Перепроверить<b id="review">0</b></article><article>Всего баллов<b id="total">0</b></article></nav>
@@ -125,6 +125,20 @@ function check(p,width=1920){
  let dy=dx==0?0:-276;let red=0;
  for(let y=797+dy;y<812+dy;y++)for(let x=278+dx+delta;x<293+dx+delta;x++){let a=(y*1920+x)*3;if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++;}
  if(MatchText(p,"cam",73-Math.round(delta*.7),801+dy,5)){shift=dx+delta;camera=red>=35&&red<145;break;}
+ }
+ if(!camera&&width>1920&&width<2020){
+  for(const dx of [0,175]){
+   const y0=dx?528:804
+   for(let dy=6;dy<=48;dy+=6){
+    let red=0
+    for(let y=y0+dy-8;y<=y0+dy+8;y++)for(let x=276+dx;x<=295+dx;x++){
+     let a=(y*1920+x)*3
+     if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++
+    }
+    if(red>=35&&red<145&&Score(p,"cam",75,y0+dy-3,5)>.81){camera=true;shift=dx+delta;break}
+   }
+   if(camera)break
+  }
  }
  let action="?";
  for(let baseY of [1016,961,906,882,851,827]){
@@ -254,7 +268,7 @@ async function analyze(f){
  const hit=cache.get(f.key)
  if(hit&&hit.until>Date.now())return hit.data
  let bmp
- if(f.image.startsWith('https://s.fotora.ru/')){
+ if(f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
   try{
    const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
    if(response.ok)bmp=await createImageBitmap(await response.blob())
@@ -311,7 +325,7 @@ $('run').onclick=async e=>{
  await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
  lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.row=$('rows').insertRow();files.push(f);render(f)}))
  $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
- await pool(files,files.every(f=>f.name==="Fotora")?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
+ await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
  $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
  }finally{$('run').disabled=false;$('links').disabled=false}
 }

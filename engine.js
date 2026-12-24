@@ -83,6 +83,20 @@ function check(p,width=1920){
  for(let y=797+dy;y<812+dy;y++)for(let x=278+dx+delta;x<293+dx+delta;x++){let a=(y*1920+x)*3;if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++;}
  if(MatchText(p,"cam",73-Math.round(delta*.7),801+dy,5)){shift=dx+delta;camera=red>=35&&red<145;break;}
  }
+ if(!camera&&width>1920&&width<2020){
+  for(const dx of [0,175]){
+   const y0=dx?528:804
+   for(let dy=6;dy<=48;dy+=6){
+    let red=0
+    for(let y=y0+dy-8;y<=y0+dy+8;y++)for(let x=276+dx;x<=295+dx;x++){
+     let a=(y*1920+x)*3
+     if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++
+    }
+    if(red>=35&&red<145&&Score(p,"cam",75,y0+dy-3,5)>.81){camera=true;shift=dx+delta;break}
+   }
+   if(camera)break
+  }
+ }
  let action="?";
  for(let baseY of [1016,961,906,882,851,827]){
  let cy=baseY,green=0,sum=0;
