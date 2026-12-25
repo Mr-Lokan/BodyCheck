@@ -231,6 +231,7 @@ function weekTotals(){
  }
 }
 let pending=Promise.resolve(),loading=0,transferring=0,saving=0
+let archiveLoading=false,archiveReady=false
 const versions=new Map()
 const onPages=location.hostname==='mr-lokan.github.io'
 const backend=onPages?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':''
@@ -242,7 +243,7 @@ async function apiDB(op,args={}){
   const timer=setTimeout(()=>controller.abort(),attempt===0?90000:15000)
   let response,result
   try{
-   response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':onPages&&attempt!==1?'text/plain;charset=UTF-8':'application/json'},body:JSON.stringify({op,...args}),signal:controller.signal})
+   response=await fetch(endpoint,{method:'POST',cache:'no-store',headers:{'Content-Type':onPages&&attempt!==1?'text/plain;charset=UTF-8':'application/json'},body:JSON.stringify({op,...args}),signal:controller.signal})
    result=await response.json()
   }catch{
    if(read&&attempt<2&&navigator.onLine){await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));continue}
@@ -351,6 +352,7 @@ function detailsFor([name,id,rank]){
  $('playerDetails').showModal()
 }
 function filterWeek(){
+ if(!archiveReady)return
  const term=$('weekSearch').value.toLowerCase().trim().replace(/^#/,'')
  const filter=$('weekFilter').value
  let shown=0
@@ -369,15 +371,19 @@ async function loadWeek(day,offset=0){
  const end=new Date(+start+6*86400000)
  $('weekDate').value=offset?isoDay(start):day
  $('weekLabel').textContent=[start,end].map(d=>isoDay(d).split('-').reverse().join('.')).join(' — ')
- const key='bodycheck.week.v1.'+isoDay(start)
+ const week=isoDay(start),key='bodycheck.week.v1.'+week
  const seq=++loading
+ archiveLoading=true
+ archiveReady=false
  setEditing(false)
  $('dbMessage').textContent='Загрузка…'
  $('resetWeek').disabled=$('resetAll').disabled=$('migrate').disabled=true
  try{
   await pending
-  const [list]=await Promise.all([apiDB('list'),readArchive(key)])
+  const [list,report]=await Promise.all([apiDB('list'),apiDB('read',{week})])
   if(seq!==loading)return
+  weeks.set(key,report.values);versions.set(key,report.versions)
+  archiveReady=true
   weekKey=key
   $('savedWeeks').replaceChildren(new Option('Сохранённые недели',''))
   for(const date of list.weeks)$('savedWeeks').add(new Option(fmtDay(date),date))
@@ -396,6 +402,8 @@ async function loadWeek(day,offset=0){
    $('dbMessage').append(direct)
   }
   return
+ }finally{
+  if(seq===loading)archiveLoading=false
  }
  weekData=weeks.get(weekKey)
  const body=$('weekRows');body.replaceChildren()
@@ -441,6 +449,9 @@ $('weekDate').onchange=()=>loadWeek($('weekDate').value||todayISO())
 $('prevWeek').onclick=()=>loadWeek($('weekDate').value,-7)
 $('nextWeek').onclick=()=>loadWeek($('weekDate').value,7)
 $('currentWeek').onclick=()=>loadWeek(todayISO())
+function ensureArchive(){
+ if(!archiveReady&&!archiveLoading)loadWeek($('weekDate').value||todayISO())
+}
 function openTab(){
  const tab=['team','weekly'].includes(location.hash.slice(1))?location.hash.slice(1):'checks'
  for(const id of ['checks','team','weekly']){
@@ -450,10 +461,12 @@ function openTab(){
   else link.removeAttribute('aria-current')
  }
  if(tab==='team')showPlayers()
- if(tab==='weekly'&&!weekData&&!$('weekDate').value)loadWeek(todayISO())
+ if(tab==='weekly')ensureArchive()
 }
 window.addEventListener('hashchange',openTab)
+window.addEventListener('online',ensureArchive)
 openTab()
+ensureArchive()
 const actions=['ПМП','Таблетки','Вакцинация','Лечение','ОМС','ДМС','Отмена вызова']
 const rateKey='bodycheck.rates.v1',fields=new Map(),defaults={}
 const validRate=x=>Number.isSafeInteger(x)&&x>=0
