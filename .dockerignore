@@ -9,3 +9,5 @@
 !start.mjs
 !postgres.mjs
 !migrate.mjs
+
+!shared-archive.mjs

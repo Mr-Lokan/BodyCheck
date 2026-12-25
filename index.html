@@ -256,6 +256,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 <a class="brand" href="#checks">BodyChek СМП</a>
 <nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></nav>
 <button id="rules">Как считаются баллы</button>
+<a id="archiveLogin" href="/login" hidden>Войти в архив</a>
 <form class="signOut" method="post" action="/bodycheck-logout" hidden><button type="submit">Выйти</button></form>
 </div></header>
 <main><dialog id="resetDialog"><form id="resetForm"><h2>Сброс отчётов</h2>
@@ -546,7 +547,12 @@ async function apiDB(op,args={}){
    if(read&&attempt<2&&navigator.onLine){await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));continue}
    throw Error(!navigator.onLine?'Нет подключения к интернету.':read?'Не удалось подключиться к базе. Проверьте доступ к серверу и нажмите «Обновить».':'Сервер не подтвердил запись. Проверьте результат после обновления недели.')
   }finally{clearTimeout(timer)}
+  if(!onPages&&(response.ok||response.status===401)){
+   $('archiveLogin').hidden=response.ok
+   document.querySelector('.signOut').hidden=!response.ok
+  }
   if(!response.ok){
+   if(response.status===401&&!onPages)throw Error('Для работы с общей базой нажмите «Войти в архив» вверху страницы.')
    if(read&&attempt<2&&response.status>=500)continue
    throw Error(result.error||'Ошибка сервера '+response.status)
   }
