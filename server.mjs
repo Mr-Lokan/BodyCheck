@@ -54,7 +54,7 @@ async function list(link){
 }
 const archiveHeaders={'Cache-Control':'no-store','Access-Control-Allow-Origin':'https://mr-lokan.github.io','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const requirePassword=false
-const authHeaders={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
+const authHeaders={'Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff'}
 const authEncoder=new TextEncoder()
 const sessionDuration=12*60*60
 const attemptWindow=15*60*1000

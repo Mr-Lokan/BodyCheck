@@ -33,7 +33,7 @@ export function sharedArchive(req,res,path,body){
    const reason={401:'Пароль не подошёл. Введите пароль общего архива BodyCheck.',429:'Слишком много попыток. Повторите вход через 15 минут.'}
    return void showLogin(reason[reply.statusCode]||'Архив временно недоступен. Повторите вход позже.')
   }
-  const out={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}
+  const out={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin'}
   for(const key of ['content-type','content-security-policy','set-cookie'])if(reply.headers[key])out[key]=reply.headers[key]
   if(reply.statusCode===303)out.location=path==='/login'?'/#weekly':'/'
   res.writeHead(reply.statusCode,out)
