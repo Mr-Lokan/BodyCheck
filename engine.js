@@ -65,10 +65,10 @@ function wrappedHandoff(p){
  }
  return 0
 }
-function handoff(p){
+function handoff(p,offset=0){
  const wrapped=wrappedHandoff(p)
  if(wrapped>=450)return true
- for(let y=431;y>=328;y--){
+ for(let y=431+offset;y>=328;y--){
   if(wrapped&&wrapped>=y)return true
   if(y<422&&y>400)continue
   let pill=0,heal=0
@@ -272,4 +272,162 @@ let date=readDate(p,shift);
  let points=camera&&date?Points(action,period):0;
 return {camera,action,date,clock,period,points};}
 
+
+
+// Find compact HUD markers, including in letterboxed or shifted captures.
+function hudMarkers(src,w,h){
+ const mask=new Uint8Array(w*h),queue=new Int32Array(w*h),dots=[],badges=[]
+ for(let i=0,k=0;i<mask.length;i++,k+=3){
+  const b=src[k],g=src[k+1],r=src[k+2]
+  if(r>175&&g<115&&b<120&&r-g>90)mask[i]=1
+  else if(g>135&&g-r>70&&g-b>20)mask[i]=2
+ }
+ for(let i=0;i<mask.length;i++){
+  const kind=mask[i]
+  if(!kind)continue
+  let n=1,l=i%w,r=l,t=Math.floor(i/w),b=t
+  mask[i]=0;queue[0]=i
+  for(let j=0;j<n;j++){
+   const q=queue[j],x=q%w,y=Math.floor(q/w)
+   if(x<l)l=x;if(x>r)r=x;if(y>b)b=y
+   for(let d=0;d<4;d++){
+    const a=q+(d===0?1:d===1?-1:d===2?w:-w)
+    if(mask[a]===kind){mask[a]=0;queue[n++]=a}
+   }
+  }
+  const dx=r-l+1,dy=b-t+1,size=(dx+dy)/2
+  if(Math.abs(dx-dy)>size*.31||n<dx*dy*.38||n>dx*dy*.96)continue
+  const marker={x:Math.round((l+r)/2),y:Math.round((t+b)/2),size}
+  if(kind===1&&size>=5&&size<=21&&n>=20)dots.push(marker)
+  if(size>=8&&size<=32&&n>=38)badges.push({...marker,kind})
+ }
+ return {dots:dots.sort((a,b)=>Math.abs(a.size-10)-Math.abs(b.size-10)).slice(0,24),
+ badges:badges.sort((a,b)=>b.y-a.y).slice(0,32)}
+}
+function locateHud(src,w,h,base){
+ const {dots,badges}=hudMarkers(src,w,h)
+ const buf=new Uint8Array(1920*1080*3)
+ // Sample only the small areas needed by the existing text readers.
+ function patch(x,y,left,top,cols,rows,s){
+  for(let j=0;j<rows;j++){
+   const yy=y+j*s,iy=Math.floor(yy),v=yy-iy
+   for(let i=0;i<cols;i++){
+    const xx=x+i*s,ix=Math.floor(xx),u=xx-ix,k=((top+j)*1920+left+i)*3
+    if(ix<0||iy<0||ix+1>=w||iy+1>=h){buf.fill(0,k,k+3);continue}
+    for(let c=0;c<3;c++){
+     const a=(iy*w+ix)*3+c,b=a+w*3
+     buf[k+c]=Math.round((1-v)*(src[a]*(1-u)+src[a+3]*u)+v*(src[b]*(1-u)+src[b+3]*u))
+    }
+   }
+  }
+ }
+ const scales=(size,nominal)=>[1,.8,.9,1.1,1.2,2/3,.75,1.25,1.333,1.5,.6,1.6,2].filter(s=>Math.abs(s*nominal-size)<=2.1)
+ let camera=base.camera,clock=base.clock,date=base.date,action=base.action,anchor
+ cameraLoop:for(const dot of dots){
+  for(const s of scales(dot.size,10)){
+   for(const dist of [211,301,386,206]){
+    const x=dot.x-dist*s
+    if(x<0)continue
+    patch(x-4*s,dot.y-10*s,70,794,69,33,s)
+    if(Score(buf,'cam',74,801,3)>.80){
+     camera=true;anchor={...dot,s,dist};break cameraLoop
+    }
+   }
+  }
+ }
+ // Infer the scale between common presets from the distance to the label.
+ if(!anchor){
+  const [t,W,H,stride]=templates.cam
+  for(const dot of dots.slice(0,10)){
+   let best=.58,candidate
+   for(const dist of [211,301,386]){
+    for(let q=Math.max(55,Math.round(dot.size*10)-17);q<=Math.min(205,Math.round(dot.size*10)+17);q++){
+     const s=q/100,x=dot.x-dist*s
+     if(x<1)continue
+     for(let dy=-1;dy<=1;dy++){
+      let a=0,b=0,aa=0,bb=0,ab=0,n=0
+      for(let j=1;j<H;j+=2)for(let i=0;i<W;i+=2){
+       const u=src[(Math.round(dot.y+(j-3)*s+dy)*w+Math.round(x+i*s))*3+1],v=t[j*stride+i*3]
+       a+=u;b+=v;aa+=u*u;bb+=v*v;ab+=u*v;n++
+      }
+      const score=(ab-a*b/n)/Math.sqrt((aa-a*a/n)*(bb-b*b/n))
+      if(score>best){best=score;candidate={...dot,s,dist}}
+     }
+    }
+   }
+   if(!candidate)continue
+   const {s,dist}=candidate
+   patch(dot.x-(dist+4)*s,dot.y-10*s,70,794,69,33,s)
+   if(Score(buf,'cam',74,801,3)>.8){camera=true;anchor=candidate;break}
+  }
+ }
+ function timeAt(x,y,s){
+  patch(x-5*s,y-5*s,313,959,124,25,s)
+  let time=ReadClock(buf,318)
+  if(time==='?')return false
+  let day=readDate(buf,0)
+  if(!day)return false
+  if(s!==1){
+   const votes=new Map([[day,1]])
+   for(const dx of [-.5,-.25,.25,.5]){
+    patch(x-5*s+dx,y-5*s,313,959,124,25,s)
+    const alt=readDate(buf,0)
+    if(alt)votes.set(alt,(votes.get(alt)||0)+1)
+   }
+   const [winner,count]=[...votes].sort((a,b)=>b[1]-a[1])[0]
+   if(count<3)return false
+   day=winner
+   patch(x-5*s,y-5*s,313,959,124,25,s)
+  }
+  if(anchor?.dist===301){
+   if(day[3]==='5'&&hudMatch(buf,2,419,967)>.90)date=day.slice(0,3)+'6'+day.slice(4)
+   else date=day
+   if(/[39]$/.test(time)&&Math.max(hudMatch(buf,1,348,966,2),hudMatch(buf,3,345,966,2))>.90)time=time.slice(0,4)+'8'
+  }else date=day
+  clock=time
+  return true
+ }
+ if(anchor&&(!date||clock==='?'||!base.camera)){
+  const {x,y,s,dist}=anchor
+  timeAt(x+33*s,y+(dist===386?436:160)*s,s)
+ }
+ // Find the colon of a separated clock, requiring a valid adjacent date.
+ if(!date||clock==='?'){
+  let candidates=0
+  const s=anchor?.s||1,gap=Math.round(7*s),side=Math.max(2,Math.round(2*s))
+  const white=k=>src[k]>205&&src[k+1]>205&&src[k+2]>205
+  scan:for(let y=h-12;y>=10;y--)for(let x=22;x<w-80;x++){
+   const k=(y*w+x)*3
+   if(!white(k)||!white(k+gap*w*3)||white(k+Math.floor(gap/2)*w*3)||white(k-side*3)||white(k+side*3))continue
+   if(++candidates>80)break scan
+   for(const d of [18,20,16])if(timeAt(x-d*s,y-4*s,s))break scan
+  }
+ }
+ if(action==='?'||action==='Лечение'){
+  if(anchor){
+   const x=anchor.x-(anchor.dist+74)*anchor.s,y=anchor.y-(anchor.dist===386?528:804)*anchor.s
+   patch(x+20*anchor.s,y+220*anchor.s,20,220,630,270,anchor.s)
+  }else if(w>=650&&h>=490)patch(20,220,20,220,630,270,1)
+  if(action==='Лечение'&&anchor&&(handoff(buf,8)||Pills(buf)||widePills(buf)))action='Таблетки'
+  if(action==='?')outer:for(const badge of badges){
+   const ratios=scales(badge.size,16)
+   if(anchor&&Math.abs(anchor.s*16-badge.size)<3&&!ratios.includes(anchor.s))ratios.push(anchor.s)
+   if(anchor)ratios.sort((a,b)=>Math.abs(a-anchor.s)-Math.abs(b-anchor.s))
+   for(const s of ratios){
+    patch(badge.x-14*s,badge.y-15*s,768,1001,410,55,s)
+    const cy=1016
+    if(badge.kind===2){
+     if(hudMatch(buf,0,799,cy-8,3)>.82||Score(buf,'notice',801,cy-7,4)>.8)action='ПМП'
+     else if(Score(buf,'vaccine',801,cy-7,4)>.78)action='Вакцинация'
+     else if(Score(buf,'heal',801,cy-7,4)>.86)action=handoff(buf,8)||Pills(buf)||widePills(buf)?'Таблетки':'Лечение'
+     else if(Score(buf,'issue',800,cy-7,4)>.80)action=check(buf).action
+    }else if(MatchText(buf,'call',799,cy-7,3))action=check(buf).action
+    if(action!=='?')break outer
+   }
+  }
+ }
+ const hour=clock==='?'?-1:parseInt(clock,10)
+ const period=hour<0?'?':hour===14?'Обед':hour<10||hour>=22?'Ночь':'День'
+ return {camera,action,date,clock,period,points:camera&&date?Points(action,period):0}
+}
 

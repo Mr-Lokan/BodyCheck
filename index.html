@@ -1019,10 +1019,28 @@ async function analyze(f){
  else
  ctx.drawImage(bmp,(1920-width)/2,0,width,1080)
  if(width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
- bmp.close()
- const a=ctx.getImageData(0,0,1920,1080).data,p=new Uint8Array(1920*1080*3);canvas.width=0
- for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
- const data=check(p,width,windowed,smallHud);cache.set(f.key,{until:Date.now()+300000,data});return data
+ function pixels(w,h){
+  const a=ctx.getImageData(0,0,w,h).data,p=new Uint8Array(w*h*3)
+  for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
+  return p
+ }
+ let data
+ try{
+  let p=pixels(1920,1080)
+  data=check(p,width,windowed,smallHud)
+  if(!data.camera||!data.date||data.clock==='?'||data.action==='?'){
+   // Preserve both edges and any borders for the second pass.
+   const factor=Math.min(1080/bmp.height,3840/bmp.width)
+   const w=Math.max(1,Math.round(bmp.width*factor)),h=Math.max(1,Math.round(bmp.height*factor))
+   if(w!==1920||windowed||smallHud){
+    canvas.width=w;canvas.height=h
+    ctx.drawImage(bmp,0,0,w,h)
+    p=pixels(w,h)
+   }
+   data=locateHud(p,w,h,data)
+  }
+ }finally{bmp.close();canvas.width=0}
+ cache.set(f.key,{until:Date.now()+300000,data});return data
 }
 let files=[],done=0
 const workColumn={'ПМП':10,'Таблетки':11,'Вакцинация':12,'Лечение':12,'ОМС':13,'ДМС':13}
