@@ -61,7 +61,7 @@ const attemptWindow=15*60*1000
 const hex=bytes=>Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('')
 const hmacKey=(secret,usage)=>crypto.subtle.importKey('raw',authEncoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,usage)
 const sign=(key,data)=>crypto.subtle.sign('HMAC',key,authEncoder.encode(data))
-function loginPage(message='',status=200){
+export function loginPage(message='',status=200){
  return new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyChek СМП</title>
  <style>*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:#17302a;font:16px/1.5 system-ui,sans-serif}
  .development{text-align:center;background:#fff1cb;color:#63470b;padding:.4rem;font-weight:650}
