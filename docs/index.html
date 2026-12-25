@@ -347,6 +347,16 @@ function check(p,width=1920,windowed=false){
    if(camera)break
   }
  }
+ const wideWindow=width===2560&&Score(p,"cam",83,806,4)>.81
+ if(wideWindow){
+  shift=5
+  let red=0
+  for(let y=802;y<=817;y++)for(let x=283;x<=298;x++){
+   const a=(y*1920+x)*3
+   if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++
+  }
+  camera=red>=35&&red<145
+ }
  if(windowed){
   shift=-4
   let red=0
@@ -388,18 +398,7 @@ function check(p,width=1920,windowed=false){
  if(cross<65||!MatchText(p,"call",799,cy-7,3))continue;
  if(MatchText(p,"wrap",799,cy+17,3)||MatchText(p,"end",1077,cy-7,3,32)){action="Отмена вызова";break;}
  }}
- if(action=="Лечение"&&Pills(p))action="Таблетки";
- const wideWindow=action=="Лечение"&&width===2560&&Score(p,"cam",83,806,4)>.81
- if(wideWindow&&widePills(p)){
-  action="Таблетки";
-  shift=5
-  let red=0
-  for(let y=802;y<=817;y++)for(let x=283;x<=298;x++){
-   const a=(y*1920+x)*3
-   if(p[a+2]>175&&p[a+1]<115&&p[a]<120)red++
-  }
-  camera=red>=35&&red<145
- }
+ if(action=="Лечение"&&(Pills(p)||(wideWindow&&widePills(p))))action="Таблетки";
 if(windowed)p=p.subarray(4*1920*3);
 const date=readDate(p,shift);
  let clock=ReadClock(p,318+shift);
