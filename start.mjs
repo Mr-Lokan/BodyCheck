@@ -4,6 +4,9 @@ import {Readable} from 'node:stream'
 const {default:app}=await import('./dist/server/index.js')
 const host=process.env.HOST||'127.0.0.1',port=Number(process.env.PORT||8080)
 const base='http://'+host+':'+port
+const {BODYCHECK_PASSWORD,BODYCHECK_SESSION_KEY}=process.env
+const checksOnly=process.env.CHECKS_ONLY==="yes"&&!process.env.DATABASE_URL&&!process.env.PGHOST
+if(!checksOnly&&(!BODYCHECK_PASSWORD||!BODYCHECK_SESSION_KEY||BODYCHECK_SESSION_KEY.length<32))throw Error('Configure BODYCHECK_PASSWORD and BODYCHECK_SESSION_KEY (32+ characters)')
 let pool,DB
 if(process.env.DATABASE_URL||process.env.PGHOST){
  const {connect,adapter}=await import('./postgres.mjs')
@@ -22,6 +25,10 @@ const server=createServer(async(req,res)=>{
    if(pool)await pool.query('SELECT 1')
    res.writeHead(pool?200:503).end(pool?'OK':'PostgreSQL not configured');return
   }
+  if(checksOnly&&new URL(req.url,base).pathname==='/archive'){
+   res.writeHead(503,{'Content-Type':'application/json;charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify({error:'Архив пока не подключён. Используйте основной сайт для отчётов.'}))
+   return
+  }
   const parts=[]
   let size=0
   for await(const chunk of req){
@@ -29,8 +36,9 @@ const server=createServer(async(req,res)=>{
    if(size>2000000){res.writeHead(413).end();return}
    parts.push(chunk)
   }
+  delete req.headers['cf-connecting-ip']
   const request=new Request(base+req.url,{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(parts):undefined})
-  const response=await app.fetch(request,{DB})
+  const response=await app.fetch(request,{DB,BODYCHECK_PASSWORD,BODYCHECK_SESSION_KEY,BODYCHECK_CLIENT_IP:req.socket.remoteAddress})
   res.writeHead(response.status,Object.fromEntries(response.headers))
   if(response.body)Readable.fromWeb(response.body).on('error',()=>res.destroy()).pipe(res)
   else res.end()

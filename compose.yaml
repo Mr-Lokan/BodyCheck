@@ -16,6 +16,8 @@ services:
   app:
     build: .
     environment:
+      BODYCHECK_PASSWORD: ${BODYCHECK_PASSWORD:?Set BODYCHECK_PASSWORD}
+      BODYCHECK_SESSION_KEY: ${BODYCHECK_SESSION_KEY:?Set BODYCHECK_SESSION_KEY}
       PGHOST: db
       PGUSER: bodycheck
       PGDATABASE: bodycheck

@@ -4,6 +4,7 @@
 !build.mjs
 !server.mjs
 !index.html
+!report-xlsx.js
 !engine.js
 !start.mjs
 !postgres.mjs

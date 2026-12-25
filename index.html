@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyCheck</title>
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyChek СМП</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#162944;font:16px/1.5 "Segoe UI",Arial,sans-serif}main,header>div{max-width:1250px;margin:auto;padding:0 4%}header{background:#122742;color:white}header>div,.flex,.brand,nav{display:flex;align-items:center;justify-content:space-between;gap:16px}header>div{height:82px}.brand{font-weight:700;font-size:24px;letter-spacing:-1px}.brand span{color:#55e4c6}small,.note{font-size:14px;color:#586b83}header small{color:#b7c7da;border-left:1px solid #50647b;padding-left:18px;font-weight:400;letter-spacing:0}button,textarea,input{font:inherit}button{cursor:pointer;padding:13px 24px;border:0;border-radius:10px;font-weight:600;color:#fff;background:#007869}button:hover{filter:brightness(1.12)}button:disabled{opacity:.6;cursor:wait}header button,.subtle{background:transparent;color:inherit;border:1px solid #52637b;padding:8px 15px;font-size:14px}h1{font-size:29px;letter-spacing:-.7px;margin:32px 0 17px}h2{font-size:20px;margin:0}section,article,dialog{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:22px;box-shadow:0 3px 7px #1d355006}textarea{display:block;width:100%;resize:vertical;border:1px solid #cad7e3;border-radius:10px;background:#f9fbfd;padding:13px;margin:13px 0;min-height:78px;color:inherit}textarea:focus,input:focus{outline:2px solid #009f8f}nav{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr)}article{padding:15px 21px;color:#51657e;font-size:15px}article b{display:block;font-size:31px;color:#142844;font-variant-numeric:tabular-nums}article:last-child{background:#132e49;color:#d8e6f1}article:last-child b{color:#69ebcd}article:nth-child(3) b{color:#b85e10}.head{padding:18px 22px;flex-wrap:wrap}.results{padding:0;overflow:hidden;margin-bottom:30px}.legend{font-size:14px;display:flex;gap:15px}.legend i{display:inline-block;height:12px;width:12px;border-radius:4px;margin-right:6px;border:1px solid #cbd6df}.lunch{background:#ffbb69}.night{background:#213651;color:white}.day{background:white}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:15px}td,th{padding:13px 15px;border-bottom:1px solid #839abc36}th{background:#eaf0f6;color:#435a73;font-size:14px}td a{color:inherit;text-decoration:underline;text-decoration-color:#899bb2;display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}input{width:66px;padding:4px;border:1px solid #9aaec1;border-radius:6px;font-weight:bold;background:#ffffffef;color:#16344a;text-align:center}.manual{background:#ffe59b}#empty{text-align:center;padding:38px;color:#65758b}#foot{padding:14px 22px;font-size:14px;color:#52677e}#bar{height:3px;background:#12b497;width:0}dialog{max-width:min(96vw,560px)}dialog::backdrop{background:#0e233a99}.reset{background:transparent;color:inherit;padding:4px 8px;font-size:18px}#msg{overflow-wrap:anywhere}#alerts{color:#ab3926;font-size:14px;white-space:pre-line}.status{font-weight:600}#links{font-size:16px}
 @media(max-width:760px){nav{grid-template-columns:1fr 1fr;gap:9px}header small{display:none}header>div{height:68px}.flex{flex-wrap:wrap}section{padding:16px}h1{font-size:24px;margin:20px 0 12px}article{padding:10px 14px}article b{font-size:25px}.brand{gap:8px;font-size:20px}#run{width:100%}.head{padding:15px}#empty{padding:22px}}
@@ -32,6 +32,14 @@ tr.outside td{background:#edf0f4;color:#586475}
 #team table{width:100%;min-width:0}
 #team td:nth-child(2){color:#45617c;font-variant-numeric:tabular-nums}
 #team tr:hover td{background:#edf9f6}
+.sortable th button{background:none;color:inherit;font:inherit;box-shadow:none;border:0;padding:0;text-align:inherit;white-space:nowrap}
+.sortable th button:hover{text-decoration:underline}
+.sortable th button::after{content:' ↕';opacity:.65}
+.sortable th[aria-sort="ascending"] button::after{content:' ↑';opacity:1}
+.sortable th[aria-sort="descending"] button::after{content:' ↓';opacity:1}
+#positionForm{margin-bottom:8px}
+#team .teamScroll{overflow:auto}
+#team .teamScroll table{min-width:440px}
 #team[hidden],#checks[hidden]{display:none}
 #weekly{scroll-margin-top:180px;font-variant-numeric:tabular-nums;padding-bottom:30px}
 .tabs{flex-wrap:wrap}
@@ -119,28 +127,160 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 #loginDialog,#resetDialog{color:#17334c;width:410px}
 #loginDialog input,#resetDialog input{display:block;width:100%;text-align:left;padding:10px;margin:6px 0 15px}
 .danger{background:#a33125}
+#checks,#team,#weekly{scroll-margin-top:16px}
+:root{--canvas:#f5f8f6;--surface:#fff;--ink:#17302a;--muted:#506860;--line:#dce6e0;--soft:#edf4f0;--accent:#176550;--active:#ddf2e7}
+body{background:var(--canvas);color:var(--ink)}
+main,header>div{max-width:1560px;padding-inline:clamp(16px,3vw,48px)}
+header{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
+.topbar{min-height:68px;height:auto;justify-content:flex-start;gap:24px;flex-wrap:wrap;padding-block:10px}
+.brand{color:var(--ink);text-decoration:none;font-size:23px;letter-spacing:-.6px;gap:10px}
+.brand::before{content:'';width:22px;height:18px;border:2px solid var(--accent);border-radius:5px;background:radial-gradient(circle at center,var(--accent) 0 3px,transparent 4px)}
+.topbar .tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0;border:0}
+.tabs a{border:0;border-radius:8px;color:var(--muted);padding:8px 13px}
+.tabs a:hover,.tabs a[aria-current]{background:var(--active);color:var(--accent)}
+#rules{margin-left:auto}
+.development{display:block;height:auto;max-width:none;padding:5px 16px;text-align:center;background:#fff1cb;color:#63470b;font-size:14px;font-weight:650}
+.signOut{margin:0}
+.signOut[hidden]{display:none}
+button,.snapshotActions a:last-child{background:var(--accent);border-radius:8px;padding:9px 15px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default}
+.subtle,header button,#weekly .subtle{background:var(--surface);color:var(--accent);border:1px solid var(--line)}
+.danger{background:#a33125}
+h1{font-size:clamp(27px,3vw,42px);line-height:1.16;letter-spacing:-.025em;margin:28px 0 19px}
+h2{line-height:1.25}
+small,.note{color:var(--muted)}
+section,aside,dialog,.wdetails{background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:none}
+aside{padding:19px;min-width:0}
+input,textarea,select,#range input,#team input,#team select,#weekly select,#weekSearch,.weekTools button,.calendar{border-color:var(--line);color:var(--ink)}
+textarea{background:var(--surface)}
+td,th,#weekly td,#weekly th{border-color:var(--line)}
+th,#weekly th{background:var(--soft);color:var(--muted)}
+.sortable [aria-sort] button{color:var(--accent);font-weight:700}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-bottom:20px}
+.workspace:has(aside:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(260px,30%)}
+.workspace>section{min-width:0}
+.checkForm{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:14px 24px;margin-bottom:20px}
+.checkForm textarea{margin:7px 0;min-height:104px}
+.checkStatus{grid-column:1/-1}
+.checkPeriod{display:flex;flex-direction:column;align-items:flex-start}
+#range{margin:7px 0 9px;gap:8px;color:var(--muted)}
+#range label{display:flex;align-items:center;gap:4px}
+#range input{width:130px}
+#run{width:100%;margin-top:auto}
+.results{margin:0}
+.results .head,.resultStats{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.results .head{justify-content:space-between}
+.resultStats{font-size:14px;color:var(--muted)}
+.resultStats b{color:var(--accent);font-variant-numeric:tabular-nums}
+.resultScroll{overflow:auto}
+.resultScroll td,.resultScroll th{padding:10px 12px}
+.resultScroll td[data-state="ok"]{color:#166344;font-weight:650}
+.resultScroll td[data-state="review"]{color:#8c5207;font-weight:650}
+.resultScroll input{font-variant-numeric:tabular-nums}
+.resultScroll select{max-width:100%;padding:5px 7px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.resultScroll select[data-corrected]{background:var(--active);border-color:#9bc9b6}
+.resultScroll tr.outside td{background:var(--soft);color:var(--muted)}
+.rowLink{padding:0;color:var(--accent);background:transparent;font-weight:650;text-align:left}
+.rowLink:hover{text-decoration:underline;filter:none}
+.resultScroll .selectedRow td,#team .selectedRow td{background:var(--active)}
+#snapshotImage{width:100%;height:auto;max-height:300px;object-fit:contain;background:var(--soft);border-radius:8px}
+#snapshotStatus:empty,#positionMessage:empty,#assignmentMessage:empty,#dbMessage:empty,#positionError:empty{display:none}
+.snapshotActions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}
+.snapshotActions a{color:var(--accent)}
+.snapshotActions a:last-child{color:#fff;text-decoration:none}
+#transfer{border-left:1px solid var(--line);scroll-margin-top:16px}
+#transfer #writeReport{background:var(--accent)}
+#team .teamScroll{border:1px solid var(--line);border-radius:8px}
+#team td:nth-child(2){color:var(--muted)}
+#team #playerCount{display:block;margin-top:9px}
+#team input,#team select{background:var(--surface)}
+#teamWorkspace .tools{gap:8px}
+#teamWorkspace .tools input{max-width:26rem}
+#staffForm,#positionForm{display:grid;gap:8px}
+#staffForm select,#positionName{width:100%}
+#staffForm button{justify-self:start}
+#teamDetails dl{display:flex;gap:20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#teamDetails dt{color:var(--muted);font-size:14px}
+#teamDetails dd{margin:0;font-weight:650}
+#positionError{color:#a33125;margin:0}
+#positionDialog{width:min(90vw,420px)}
+#archiveDialog{width:min(92vw,480px)}
+#archiveBar{justify-content:flex-start}
+.headingActions{display:flex;gap:8px;flex-wrap:wrap}
+#staffWeek{margin:16px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);min-width:0}
+#staffWeek legend{font-weight:650}
+#staffWeekDate{display:block;margin-bottom:8px;color:var(--accent);font-size:14px}
+#staffWeekFlags{display:grid;gap:8px}
+#staffWeekFlags label{display:flex;align-items:center;gap:8px}
+#team #staffWeekFlags input{flex:none;width:17px;height:17px;min-width:0;accent-color:var(--accent)}
+#staffWeekStatus:empty,#excelStatus:empty{display:none}
+#snapshotViewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border:0;border-radius:0;background:#101b18;color:white}
+#snapshotViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px}
+#snapshotViewer img{width:100%;height:100%;object-fit:contain}
+#snapshotImage{cursor:zoom-in}
+#weekly>.wtitle{margin-top:28px}
+#weekNavigation{margin-bottom:16px}
+.weekStats{border-radius:10px;border-color:var(--line)}
+.weekStats div,.weekStats div:last-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;border-color:var(--line);background:var(--surface);color:var(--muted)}
+.weekStats strong,.weekStats div:first-child strong,.weekStats div:last-child strong{color:var(--accent);margin:0;font-size:22px}
+.wpanel .weekTools{padding:12px 16px}
+.weekScroll{max-height:65vh}
+#weekly .person{color:var(--ink)}
+#weekRows .staticId{color:var(--muted)}
+#weekRows input[type=number]{background:var(--surface);border-color:var(--line)}
+#weekRows td:last-child input[type=number],#weekly .reportToggle[aria-pressed=true]{background:var(--active);color:var(--accent)}
+.wfoot{background:var(--soft);color:var(--muted)}
+#weekSave{font-weight:650;color:var(--accent)}
+@media(max-width:1000px){
+ .workspace:has(aside:not([hidden])){grid-template-columns:minmax(0,1fr)}
+ .workspace aside{grid-row:1}
+}
+@media(max-width:760px){
+ .topbar{gap:8px 12px}
+ .topbar .tabs{order:3;flex-basis:100%}
+ .tabs a{padding:7px 10px}
+ #rules{padding:6px 8px;font-size:13px}
+ .checkForm{grid-template-columns:1fr}
+ #weekly .weekScroll table{display:table;min-width:710px}
+ #weekly .weekScroll thead{display:table-header-group}
+ #weekly #weekRows{display:table-row-group}
+ #weekly #weekRows tr:not([hidden]){display:table-row}
+ #weekly #weekRows tr td{padding:8px 4px!important;border-bottom:1px solid var(--line)}
+ #weekly #weekRows td[data-title]:before{content:none}
+ #weekly #weekRows tr td:first-child{padding-left:12px!important}
+ #weekly #weekRows tr td:nth-child(2),#weekly #weekRows tr td:nth-child(3){text-align:center}
+}
 </style>
-<header><div><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" stroke="#57e6c6" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="18"/><path d="M5 21h9l4-10 5 18 4-8h8"/></svg><div>Body<span>Check</span></div><small>Россия Онлайн</small></div><button id="rules">Как считаются баллы</button></div></header>
+<header><div class="development">В разработке</div><div class="topbar">
+<a class="brand" href="#checks">BodyChek СМП</a>
+<nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></nav>
+<button id="rules">Как считаются баллы</button>
+<form class="signOut" method="post" action="/bodycheck-logout" hidden><button type="submit">Выйти</button></form>
+</div></header>
 <main><dialog id="resetDialog"><form id="resetForm"><h2>Сброс отчётов</h2>
 <p id="resetMessage"></p>
 
 <label>Введите СБРОСИТЬ<input required autocomplete="off" id="confirmation" pattern="СБРОСИТЬ"></label>
-<p id="resetError" role="alert"></p><div class="flex"><button type="button" id="cancelReset" class="subtle">Отмена</button><button class="danger">Сбросить</button></div></form></dialog><div class="tabs"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></div>
+<p id="resetError" role="alert"></p><div class="flex"><button type="button" id="cancelReset" class="subtle">Отмена</button><button class="danger">Сбросить</button></div></form></dialog>
 <div id="weekly" hidden>
-<div class="wtitle"><h1>Недельный отчёт</h1><div class="weekTools">
+<div class="wtitle"><h1>Недельный отчёт</h1><div class="headingActions"><button id="exportWeek" disabled>Скачать Excel</button><button id="showArchive" class="subtle">Архив</button></div></div>
+<div class="weekTools" id="weekNavigation">
 <button id="prevWeek" aria-label="Предыдущая неделя">‹</button>
 <label class="calendar"><strong id="weekLabel"></strong><input type="date" aria-label="Дата недели" id="weekDate"></label>
 <button id="nextWeek" aria-label="Следующая неделя">›</button>
-<button id="currentWeek">Сегодня</button></div></div>
+<button id="currentWeek">Сегодня</button><button id="refreshWeek" class="subtle">Обновить</button></div>
+<dialog id="archiveDialog" aria-labelledby="archiveTitle"><div class="flex"><h2 id="archiveTitle">Архив отчётов</h2><button id="closeArchive" class="subtle">Закрыть</button></div>
 <div class="weekTools" id="archiveBar"><select id="savedWeeks" aria-label="Сохранённые недели"></select>
-<button id="refreshWeek">Обновить</button><button hidden id="migrate">Перенести из браузера</button>
+<button hidden id="migrate">Перенести из браузера</button>
 <button id="resetWeek">Сбросить неделю</button><button id="resetAll">Сбросить весь архив</button></div>
-<p class="note">Общий архив открыт всем посетителям. Любой может просматривать, изменять и сбрасывать отчёты.</p><div id="dbMessage" role="status"></div><div class="weekStats" id="weekStats"></div>
+<p class="note">Архив общий. Сброс удаляет отчёты для всей команды.</p></dialog>
+<div id="dbMessage" role="status"></div><p id="excelStatus" class="note" role="status"></p><div class="weekStats" id="weekStats"></div>
 <section class="wpanel">
 <div class="weekTools"><h2>Сотрудники</h2><small id="weekCount"></small>
 <input id="weekSearch" type="search" placeholder="Поиск по имени или статику" aria-label="Поиск в отчёте">
 <select id="weekFilter" aria-label="Статус отчёта"><option value="">Все статусы</option><option value="yes">Сдали отчёт</option><option value="no">Не сдали отчёт</option></select></div>
-<div class="weekScroll"><table><thead><tr id="weekHead"></tr></thead><tbody id="weekRows"></tbody></table>
+<div class="weekScroll"><table class="sortable"><thead><tr id="weekHead"></tr></thead><tbody id="weekRows"></tbody></table>
 <p id="wempty" hidden>Нет сотрудников с такими параметрами.</p></div>
 <div class="wfoot"><span>Нажмите на имя, чтобы открыть карточку сотрудника.</span><span id="weekSave" role="status"></span></div>
 </section>
@@ -148,22 +288,44 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 <p class="note">Срок сдачи — с 00:00 четверга до 23:59 субботы. Баллы вводятся вручную. Итоги учитывают весь состав.</p>
 <dialog id="playerDetails"><div class="wtitle"><h2 id="detailName"></h2><button aria-label="Закрыть карточку" id="detailClose">×</button></div><small id="detailInfo"></small><div id="detailFields"></div><details id="importDetails" hidden><summary id="importCount"></summary><div id="importList"></div></details><button id="detailDone">Готово</button></dialog>
 </div>
-<div id="team" hidden><h1>Состав</h1><section>
+<div id="team" hidden><h1>Состав</h1><div class="workspace" id="teamWorkspace"><section>
+<p id="positionMessage" role="status"></p>
 <div class="tools"><input id="findPlayer" type="search" aria-label="Поиск игрока" placeholder="Имя или статик">
 <select id="rankFilter" aria-label="Ранг"><option value="">Все ранги</option></select>
-<small id="playerCount" aria-live="polite"></small></div>
-<table><thead><tr><th>Игрок</th><th>Статик</th><th>Ранг</th></tr></thead><tbody id="players"></tbody></table>
-<p id="noPlayers" hidden>Игроков не найдено. Проверьте имя или измените ранг.</p></section></div>
-<div id="checks"><h1>Проверка скриншотов</h1>
-<section><div class="flex"><label for="links"><b>Ссылки на папки и снимки</b></label><small>Google Диск · Яндекс Диск · Fotora · Pixsafe</small></div>
-<textarea id="links" rows="2" placeholder="Вставьте одну или несколько публичных ссылок"></textarea><div id="range"><b>Период зачёта</b>
+<select id="positionFilter" aria-label="Фильтр по должности"><option value="">Все должности</option></select>
+<button id="addPosition" disabled>Добавить должность</button></div>
+<div class="teamScroll"><table class="sortable"><thead><tr id="teamHead"></tr></thead><tbody id="players"></tbody></table></div>
+<p id="noPlayers" hidden>Сотрудники не найдены. Измените поиск или фильтры.</p><small id="playerCount" aria-live="polite"></small></section>
+<aside id="teamDetails" hidden aria-labelledby="staffName"><div class="flex"><h2 id="staffName" tabindex="-1"></h2><button id="closeStaffDetails" class="subtle" aria-label="Закрыть карточку сотрудника">×</button></div>
+<dl><div><dt>Статик</dt><dd id="staffId"></dd></div><div><dt>Ранг</dt><dd id="staffRank"></dd></div></dl>
+<form id="staffForm"><label for="staffPosition">Должность</label><select id="staffPosition"></select><button id="savePosition">Сохранить</button></form>
+<p id="assignmentMessage" role="status"></p>
+<fieldset id="staffWeek"><legend>Отметки за неделю</legend><a id="staffWeekDate" href="#weekly">Выбрать неделю в отчёте</a>
+<div id="staffWeekFlags"></div><p id="staffWeekStatus" class="note" role="status"></p></fieldset></aside></div>
+<dialog id="positionDialog" aria-labelledby="positionTitle"><form id="positionForm">
+<h2 id="positionTitle">Новая должность</h2>
+<label for="positionName">Название</label><input id="positionName" required maxlength="80" autocomplete="off">
+<p id="positionError" role="alert"></p>
+<div class="flex"><button type="button" id="cancelPosition" class="subtle">Отмена</button><button id="createPosition">Добавить</button></div>
+</form></dialog></div>
+<div id="checks"><h1>Проверка снимков</h1>
+<section class="checkForm"><div><label for="links"><b>Ссылки на папки и снимки</b></label>
+<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Fotora · Pixsafe</small></div>
+<div class="checkPeriod"><b>Период зачёта</b><div id="range">
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
 <button class="subtle" id="clearRange">Все даты</button>
-<span>Включительно · по игровой дате</span></div>
-<div id="rangeError" role="alert"></div><div id="alerts"></div>
-<div class="flex"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><button id="run">Проверить</button></div></section>
-<nav><article>Снимки<b id="n">0</b></article><article>Зачтено<b id="ok">0</b></article><article>Перепроверить<b id="review">0</b></article><article>Всего баллов<b id="total">0</b></article></nav>
+</div><div id="rangeError" role="alert"></div><button id="run">Проверить</button></div>
+<div class="checkStatus"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><div id="alerts"></div></div></section>
+<div class="workspace" id="resultWorkspace"><section class="results"><div class="head"><h2>Результаты</h2>
+<div class="resultStats"><span>Снимки <b id="n">0</b></span><span>Зачтено <b id="ok">0</b></span><span>Перепроверить <b id="review">0</b></span><span>Баллы <b id="total">0</b></span></div></div>
+<div id="bar"></div><div class="resultScroll"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
+<aside id="snapshotDetails" hidden aria-labelledby="snapshotTitle"><div class="flex"><h2 id="snapshotTitle" tabindex="-1">Снимок</h2><button id="closeSnapshot" class="subtle" aria-label="Закрыть снимок">×</button></div>
+<p id="snapshotStatus" role="status"></p><img id="snapshotImage" alt="Выбранный снимок" hidden>
+<p class="note" id="snapshotFacts"></p>
+<div class="snapshotActions"><button id="expandSnapshot" class="subtle" disabled>На весь экран</button><a id="snapshotLink" target="_blank" rel="noopener noreferrer">Открыть оригинал</a><a id="snapshotTransfer" href="#transfer" hidden>К переносу в отчёт</a></div></aside></div>
+<dialog id="snapshotViewer" aria-labelledby="viewerTitle"><div class="flex"><h2 id="viewerTitle">Снимок</h2><button id="closeViewer" autofocus>Закрыть</button></div><img id="viewerImage" alt="Снимок в полном размере"></dialog>
 <section id="transfer" hidden><h2>В недельный отчёт</h2>
 <div class="weekTools"><label>Статик <input id="targetId" placeholder="#123456" autocomplete="off" inputmode="numeric"></label>
 <select id="targetWeek" aria-label="Неделя зачёта"></select>
@@ -172,9 +334,6 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 <label id="missingDay" hidden><span id="missingText"></span> <input type="date" id="unknownDate"></label>
 <div id="transferInfo" role="status"></div>
 <small>Ссылки на снимки будут видны всем. Все зачтённые снимки выбранной недели из этой проверки будут записаны одному сотруднику. Повторные снимки по той же ссылке не суммируются.</small></section>
-<section class="results"><div class="head flex"><h2>Результаты</h2><div class="legend"><span><i class="day"></i>День</span><span><i class="lunch"></i>Обед</span><span><i class="night"></i>Ночь</span></div></div>
-<div id="bar"></div><div style="overflow:auto"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
 </div><dialog id="rates" aria-labelledby="rateTitle"><form id="rateForm">
 <div class="flex"><h2 id="rateTitle">Баллы за действие</h2><button type="button" class="subtle" id="close">Закрыть</button></div>
 <div class="hours viewOnly" id="hours"></div>
@@ -192,29 +351,167 @@ tr:nth-child(3n) .person b{background:#f0eafa;color:#695193}
 </form></dialog></main>
 <script>
 /*ENGINE*/
+/*REPORT_XLSX*/
 const $=id=>document.getElementById(id), manual=new Map,cache=new Map
+const actionCorrections=new Map()
 const roster=[["Зав. Евгений Онегин", "5341", 11], ["З.З. Марат Варгенов", "85357", 10], ["З.З. Евгений Соколов", "118228", 10], ["З.З. Никита Уральский", "40485", 10], ["З.З. Валерия Белова", "36474", 10], ["Ксения Левакова", "8294", 9], ["Михаил Маршал", "133268", 9], ["Роман Чарский", "87280", 6], ["Александр Шишкин", "132062", 9], ["Ева Лисова", "128733", 6], ["Светлана Лютаева", "52502", 8], ["Алексей Пельменов", "127699", 9], ["Максим Ильин", "6626", 9], ["Василий Журкин", "10885", 9], ["Михаил Калашников", "11377", 9], ["Никита Жилин", "13486", 9], ["Алексей Ломов", "19649", 9], ["Михаил Мороз", "24311", 9], ["Максим Кадров", "64319", 9], ["Вячеслав Крышаев", "73330", 9], ["Игорь Наумов", "79885", 9], ["Костя Романов", "80922", 9], ["Данил Белый", "106196", 9], ["Олег Тиньков", "117293", 9], ["Ралан Миннеханов", "117962", 9], ["Дамир Сабиров", "119028", 9], ["Румата Жданович", "120803", 9], ["Таня Чай", "121084", 9], ["Павел Дуров", "121973", 9], ["Владислав Смирнов", "127755", 9], ["Павел Соколов", "128324", 9], ["Дмитрий Липаев", "3016", 8], ["Кирилл Фролов", "41604", 8], ["Анна Кондратьева", "121385", 8], ["Семён Семёнов", "125895", 8], ["Никита Маслин", "132233", 8], ["Сергей Громов", "19133", 8], ["Андрей Новиков", "24036", 7], ["Георгий Копов", "72292", 7], ["Максим Калинин", "120328", 7], ["Эдуард Суровый", "131146", 7], ["Алиса Максимова", "25235", 7], ["Макс Чекунец", "31768", 7], ["Михаил Волков", "47016", 6], ["Полина Саваева", "56571", 6], ["Александр Клепинин", "108265", 5], ["Александр Макеев", "129413", 5], ["Иван Петрович", "132828", 5], ["Ришат Хайруллин", "134137", 6], ["Аделина Султанова", "134382", 6], ["Диана Пукова", "136382", 6], ["Сергей Трифонов", "6519", 4], ["Иван Кузнецов", "113535", 6], ["Регина Солнцевская", "126682", 5], ["Олег Достовалов", "132835", 5], ["Виктор Пугач", "134480", 4], ["Клим Киреев", "136616", 6], ["Александр Грибоедов", "2045", 3], ["Михаил Лунаров", "3367", 4], ["Илья Спесивцев", "21558", 3], ["Эдуард Капталганов", "49137", 3], ["Кирилл Смирнов", "111111", 3], ["Василий Наливайко", "111339", 3], ["Сергей Первенцев", "123165", 4], ["Максим Первенцев", "128832", 4], ["Илья Первенцев", "130928", 4], ["Юрий Варфаламеев", "134323", 4], ["Вадим Волков", "135677", 3], ["Владимир Гаврилов", "136769", 3], ["Леха Хасанов", "137365", 3], ["Хати Первенцов", "133867", 3], ["Данил Соколов", "131658", 4], ["Роман Петров", "113719", 3], ["Александр Громов", "90512", 4], ["Инна Дубовская", "54171", 5], ["Елена Смирнова", "135519", 5], ["Денис Глухарев", "137562", 4], ["Влад Жуков", "136864", 3], ["Иван Черных", "5137", 3]]
 for(const rank of [...new Set(roster.map(r=>r[2]))].sort((a,b)=>b-a))$('rankFilter').add(new Option('Ранг '+rank,rank))
+const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
+function sortable(head,fields,render){
+ let selected=-1,direction=1
+ for(const [i,[title]] of fields.entries()){
+  const th=document.createElement('th'),button=document.createElement('button')
+  th.scope='col';button.type='button';button.textContent=title
+  button.onclick=()=>{
+   if(selected!==-1)head.cells[selected].removeAttribute('aria-sort')
+   direction=selected===i?-direction:1
+   selected=i
+   th.setAttribute('aria-sort',direction===1?'ascending':'descending')
+   render()
+  }
+  th.append(button);head.append(th)
+ }
+ return players=>{
+  if(selected===-1)return players
+  const value=fields[selected][1]
+  return players.toSorted((a,b)=>{
+   const left=value(a),right=value(b)
+   return direction*(typeof left==='number'?left-right:collator.compare(left,right))
+  })
+ }
+}
+let positions=[],assignments={},staffReady=false,staffLoading=false,staffSaving=false
+let selectedStaff
+const positionFor=id=>positions.find(p=>p.id===assignments[id])?.name||''
+const teamOrder=sortable($('teamHead'),[
+ ['Игрок',p=>p[0]],['Статик',p=>Number(p[1])],['Ранг',p=>p[2]],['Должность',p=>positionFor(p[1])]
+],showPlayers)
 function showPlayers(){
  const norm=x=>x.toLowerCase().replaceAll('ё','е').trim()
  const search=norm($('findPlayer').value).replace(/^#/,'')
  const rank=$('rankFilter').value
+ const position=$('positionFilter').value
  const body=$('players')
  body.replaceChildren()
- for(const [name,id,n] of roster){
+ for(const [name,id,n] of teamOrder(roster)){
   if(rank&&String(n)!==rank)continue
+  if(position&&assignments[id]!==position)continue
   if(!norm(name).includes(search)&&!id.includes(search))continue
   const row=body.insertRow()
-  for(const value of [name,'#'+id,n])row.insertCell().textContent=value
+  const card=document.createElement('button')
+  card.type='button';card.className='rowLink';card.textContent=name;card.dataset.staffCard=id
+  card.setAttribute('aria-controls','teamDetails')
+  card.setAttribute('aria-expanded',String(selectedStaff?.[1]===id))
+  card.onclick=()=>openStaffCard([name,id,n])
+  row.classList.toggle('selectedRow',selectedStaff?.[1]===id)
+  row.insertCell().append(card)
+  for(const value of ['#'+id,n,positionFor(id)||'—'])row.insertCell().textContent=value
  }
  $('playerCount').textContent=body.rows.length+' из '+roster.length
  $('noPlayers').hidden=!!body.rows.length
 }
-$('findPlayer').oninput=$('rankFilter').onchange=showPlayers
+$('findPlayer').oninput=$('rankFilter').onchange=$('positionFilter').onchange=showPlayers
+function openStaffCard(player){
+ if(staffSaving)return
+ const [name,id,rank]=player
+ selectedStaff=player
+ $('staffName').textContent=name;$('staffId').textContent='#'+id;$('staffRank').textContent=rank
+ $('assignmentMessage').textContent=''
+ $('teamDetails').hidden=false
+ updateStaffControls()
+ showStaffWeek()
+ $('staffName').focus()
+}
+$('closeStaffDetails').onclick=()=>{
+ const id=selectedStaff?.[1]
+ selectedStaff=undefined
+ $('teamDetails').hidden=true
+ showPlayers()
+ const trigger=document.querySelector('[data-staff-card="'+id+'"]')||$('findPlayer')
+ trigger.focus()
+}
+$('staffForm').onsubmit=e=>{
+ e.preventDefault()
+ if(!selectedStaff)return
+ const id=selectedStaff[1],position=$('staffPosition').value
+ if(position===(assignments[id]||''))return
+ saveStaff(async()=>{
+  await apiDB('assignPosition',{player:id,data:position})
+  if(position)assignments[id]=position
+  else delete assignments[id]
+  $('assignmentMessage').textContent='Должность сохранена.'
+ },$('assignmentMessage'))
+}
+async function loadStaff(){
+ if(staffLoading||staffSaving)return
+ staffLoading=true
+ updateStaffControls()
+ $('positionMessage').textContent='Загрузка должностей…'
+ try{
+  const data=await apiDB('staff')
+  positions=data.positions.sort((a,b)=>collator.compare(a.name,b.name))
+  assignments=data.assignments
+  staffReady=true
+  $('positionMessage').textContent=''
+ }catch(err){
+  staffReady=false
+  $('positionMessage').textContent='Не удалось загрузить должности. '+err.message
+ }finally{
+  staffLoading=false
+  updateStaffControls()
+ }
+}
+function updateStaffControls(){
+ const disabled=!staffReady||staffSaving||staffLoading
+ $('addPosition').disabled=$('createPosition').disabled=disabled
+ const filter=$('positionFilter'),previous=filter.value
+ filter.replaceChildren(new Option('Все должности',''),...positions.map(p=>new Option(p.name,p.id)))
+ filter.value=positions.some(p=>p.id===previous)?previous:''
+ const select=$('staffPosition')
+ select.replaceChildren(new Option('Без должности',''),...positions.map(p=>new Option(p.name,p.id)))
+ select.value=assignments[selectedStaff?.[1]]||''
+ select.disabled=$('savePosition').disabled=disabled||!selectedStaff
+ if(!$('team').hidden)showPlayers()
+ for(const meta of $('weekRows').querySelectorAll('[data-staff-id]')){
+  const position=positionFor(meta.dataset.staffId)
+  meta.textContent='Ранг '+meta.dataset.rank+(position?' · '+position:'')
+ }
+}
+async function saveStaff(save,status){
+ if(!staffReady||staffSaving||staffLoading)return
+ staffSaving=true
+ updateStaffControls()
+ status.textContent='Сохранение…'
+ try{await save()}
+ catch(err){status.textContent=err.message}
+ finally{
+  staffSaving=false
+  updateStaffControls()
+ }
+}
+$('addPosition').onclick=()=>{
+ $('positionError').textContent=''
+ $('positionForm').reset()
+ $('positionDialog').showModal()
+}
+$('cancelPosition').onclick=()=>$('positionDialog').close()
+$('positionForm').onsubmit=e=>{
+ e.preventDefault()
+ const field=$('positionName'),name=field.value.trim()
+ if(!name)return
+ saveStaff(async()=>{
+  const position=await apiDB('addPosition',{data:name})
+  positions.push(position)
+  positions.sort((a,b)=>collator.compare(a.name,b.name))
+  $('positionDialog').close()
+  $('positionMessage').textContent='Должность добавлена.'
+ },$('positionError'))
+}
 const columns=['Сотрудник','Отчёт','ПМП','Таблетки','Уколы','Полисы','Баллы']
 const weekFields=['Сотрудник','Статик','Ранг','Неделя (полная)','Принят','Дата последнего повышения','Выговор за недельник','Выговор за повышение','Отчёт','Отпуск','ПМП шт.','Табл. шт.','Уколы шт.','Полис шт.','Баллы','Комментарий']
 const noteFields=['Основные премии','Премии из кармана','Письмо министра','Выговоры']
 const weeks=new Map()
+const weekRows=new Map()
 let weekData,weekKey
 const isoDay=d=>d.toISOString().slice(0,10)
 function todayISO(){
@@ -237,7 +534,7 @@ const onPages=location.hostname==='mr-lokan.github.io'
 const backend=onPages?'https://bodycheck-lokan.transparenttoast1024.chatgpt.site':''
 const endpoint=(onPages?backend:'')+'/archive'
 async function apiDB(op,args={}){
- const read=op==='list'||op==='read'
+ const read=op==='list'||op==='read'||op==='staff'
  for(let attempt=0;attempt<3;attempt++){
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),attempt===0?90000:15000)
@@ -258,6 +555,7 @@ async function apiDB(op,args={}){
 }
 function setEditing(ready){
  for(const item of document.querySelectorAll('#weekly .wpanel,#weekly .weekStats,#weekly .wdetails'))item.hidden=!ready
+ $('exportWeek').disabled=!ready||exportingWeek
 }
 async function readArchive(key){
  const result=await apiDB('read',{week:key.slice(-10)})
@@ -281,7 +579,67 @@ function saveRecord(key,id,value){
 function saveWeek(id){saveRecord(weekKey,id,weekData[id]).catch(()=>{})}
 window.addEventListener('beforeunload',e=>{if(saving){e.preventDefault();e.returnValue=''}})
 $('refreshWeek').onclick=()=>loadWeek($('weekDate').value)
-$('savedWeeks').onchange=()=>{if($('savedWeeks').value)loadWeek($('savedWeeks').value)}
+$('showArchive').onclick=()=>$('archiveDialog').showModal()
+$('closeArchive').onclick=()=>$('archiveDialog').close()
+$('savedWeeks').onchange=()=>{
+ const day=$('savedWeeks').value
+ if(day){$('archiveDialog').close();loadWeek(day)}
+}
+let exportingWeek=false
+$('exportWeek').onclick=async()=>{
+ if(!archiveReady||exportingWeek)return
+ const week=weekKey.slice(-10),period=$('weekLabel').textContent
+ const status=$('excelStatus')
+ exportingWeek=true
+ $('exportWeek').disabled=true
+ status.textContent='Готовим файл Excel…'
+ try{
+  await pending
+  const [{values},directory]=await Promise.all([apiDB('read',{week}),apiDB('staff')])
+  const positionNames=new Map(directory.positions.map(({id,name})=>[id,name]))
+  const staff=new Map(roster.map(([name,id,rank])=>[id,[name,id,rank]]))
+  for(const [id,value] of Object.entries(values)){
+   if(!staff.has(id)&&id!=='notes'&&Object.keys(value).length)staff.set(id,[value[0]||'Сотрудник #'+id,id,value[2]??''])
+  }
+  const reportRows=[['Сотрудник','Статик','Ранг','Должность',...weekFields.slice(3)]]
+  const screenshots=[['Сотрудник','Статик','Дата','Время','Смена','Действие','Камера','Баллы','Ручная правка','Снимок','Источник']]
+  const totals=Object.fromEntries([8,10,11,12,13,14].map(i=>[i,0]))
+  const number=value=>value===''||value==null||!Number.isFinite(Number(value))?'':Number(value)
+  const yesNo=value=>value?'Да':'Нет'
+  for(const [id,[name,,rank]] of staff){
+   const row=values[id]||{}
+   const cells=weekFields.slice(3).map((_,index)=>{
+    const i=index+3
+    if(i>=6&&i<=8)return yesNo(row[i])
+    if(i===3||(i>=10&&i<=14))return number(row[i])
+    return row[i]??''
+   })
+   reportRows.push([name,id,rank,positionNames.get(directory.assignments[id])||'',...cells])
+   totals[8]+=Number(!!row[8])
+   for(let i=10;i<=14;i++)totals[i]+=Number(number(row[i]))
+   for(const shot of row.imports||[]){
+    screenshots.push([name,id,shot.date,shot.clock,shot.period,shot.action,yesNo(shot.camera),shot.points,yesNo(shot.edited),shot.open,shot.source||''])
+   }
+  }
+  const notes=[['Показатель','Значение'],['Период',period],['Сотрудники',staff.size],['Сдали отчёт',totals[8]],
+   ...columns.slice(2).map((label,i)=>[label,totals[10+i]]),...noteFields.map((label,i)=>[label,values.notes?.[i]??''])]
+  const bytes=reportXlsx([
+   {name:'Отчёт',rows:reportRows,widths:[33,14,9,23,18,14,24,24,24,12,18,12,12,12,12,12,46]},
+   {name:'Итоги и заметки',rows:notes,widths:[32,72]},
+   {name:'Снимки',rows:screenshots,widths:[33,14,14,12,14,23,12,12,18,52,52]}
+  ])
+  const link=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+  link.href=url;link.download='BodyCheck-'+week+'.xlsx'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10000)
+  status.textContent='Файл Excel скачан.'
+ }catch(err){status.textContent='Не удалось выгрузить отчёт. '+err.message}
+ finally{
+  exportingWeek=false
+  $('exportWeek').disabled=!archiveReady
+ }
+}
 function legacy(key){
  try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}
 }
@@ -300,6 +658,7 @@ $('migrate').onclick=async()=>{
 }
 let resetTarget
 function askReset(all){
+ if($('archiveDialog').open)$('archiveDialog').close()
  resetTarget=all?'all':weekKey.slice(-10)
  $('resetForm').reset();$('resetError').textContent=''
  $('resetMessage').textContent='Будут удалены отчёты всей команды '+(all?'за все недели':'за '+$('weekLabel').textContent)+'. Отменить это действие нельзя. Состав и тарифы сохранятся.'
@@ -336,6 +695,44 @@ function weekInput(id,i,label,type){
  input.onchange=()=>{if(!input.validity.valid)input.value=weekData[id]?.[i]??''}
  return input
 }
+function showStaffWeek(){
+ const box=$('staffWeekFlags')
+ box.replaceChildren()
+ if(!selectedStaff)return
+ $('staffWeekDate').textContent=$('weekLabel').textContent||'Выбрать неделю в отчёте'
+ const status=$('staffWeekStatus')
+ status.textContent=archiveReady?'':archiveLoading?'Загрузка отметок…':'Откройте недельный отчёт, чтобы загрузить отметки.'
+ if(!archiveReady)return
+ const id=selectedStaff[1],key=weekKey
+ for(const i of [6,7,8]){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox';input.checked=!!weekData[id]?.[i]
+  input.onchange=async()=>{
+   const checked=input.checked
+   weekData[id]??={}
+   weekData[id][i]=checked
+   updateReportStatus(id)
+   status.textContent='Сохранение…'
+   try{
+    await saveRecord(key,id,weekData[id])
+    if(box.contains(input))status.textContent='Сохранено в общей базе.'
+   }catch(err){
+    if(weekKey===key&&archiveReady)await loadWeek(key.slice(-10))
+    if(selectedStaff?.[1]===id&&weekKey===key)status.textContent='Не сохранено. '+err.message
+   }
+  }
+  label.append(input,i===8?'Отчёт сдан':weekFields[i])
+  box.append(label)
+ }
+}
+function updateReportStatus(id){
+ const toggle=weekRows.get(id).querySelector('.reportToggle')
+ const submitted=!!weekData[id]?.[8]
+ toggle.setAttribute('aria-pressed',String(submitted))
+ toggle.textContent=submitted?'✓ Сдан':'Не сдан'
+ toggle.setAttribute('aria-label','Отчёт · '+weekRows.get(id).querySelector('.person span').firstChild.textContent+' · '+toggle.textContent)
+ weekTotals();filterWeek()
+}
 $('detailDone').onclick=$('detailClose').onclick=()=>$('playerDetails').close()
 function detailsFor([name,id,rank]){
  $('detailName').textContent=name
@@ -356,9 +753,9 @@ function filterWeek(){
  const term=$('weekSearch').value.toLowerCase().trim().replace(/^#/,'')
  const filter=$('weekFilter').value
  let shown=0
- roster.forEach(([name,id],j)=>{
+ roster.forEach(([name,id])=>{
   const match=(name.toLowerCase().includes(term)||id.includes(term))&&(!filter||!!weekData[id]?.[8]===(filter==='yes'))
-  $('weekRows').rows[j].hidden=!match
+  weekRows.get(id).hidden=!match
   if(match)shown++
  })
  $('wempty').hidden=shown>0
@@ -376,6 +773,7 @@ async function loadWeek(day,offset=0){
  archiveLoading=true
  archiveReady=false
  setEditing(false)
+ showStaffWeek()
  $('dbMessage').textContent='Загрузка…'
  $('resetWeek').disabled=$('resetAll').disabled=$('migrate').disabled=true
  try{
@@ -403,16 +801,23 @@ async function loadWeek(day,offset=0){
   }
   return
  }finally{
-  if(seq===loading)archiveLoading=false
+  if(seq===loading){
+   archiveLoading=false
+   if(!archiveReady)showStaffWeek()
+  }
  }
  weekData=weeks.get(weekKey)
  const body=$('weekRows');body.replaceChildren()
- for(const player of roster){
+ weekRows.clear()
+ for(const player of weekOrder(roster)){
   const [name,id]=player,row=body.insertRow()
+  weekRows.set(id,row)
   const person=document.createElement('button'),initials=document.createElement('b'),title=document.createElement('span'),meta=document.createElement('small')
   person.className='person';person.onclick=()=>detailsFor(player)
   initials.textContent=name.split(/\s+/).slice(-2).map(s=>s[0]).join('')
-  meta.textContent='Ранг '+player[2]
+  const position=positionFor(id)
+  meta.dataset.staffId=id;meta.dataset.rank=player[2]
+  meta.textContent='Ранг '+player[2]+(position?' · '+position:'')
   title.append(name,meta);person.append(initials,title);row.insertCell().append(person)
   const staticCell=row.insertCell()
   staticCell.className='staticId';staticCell.textContent='#'+id
@@ -426,7 +831,8 @@ async function loadWeek(day,offset=0){
   }
   toggle.onclick=()=>{
    weekData[id]??={};weekData[id][8]=!weekData[id][8]
-   refreshStatus();saveWeek(id);weekTotals();filterWeek()
+   updateReportStatus(id);saveWeek(id)
+   if(selectedStaff?.[1]===id)showStaffWeek()
   }
   refreshStatus();row.insertCell().append(toggle)
   for(let i=10;i<=14;i++){
@@ -440,10 +846,16 @@ async function loadWeek(day,offset=0){
   label.append(title,weekInput('notes',i,title,'notes'));$('weekNotes').append(label)
  })
  weekTotals();filterWeek()
+ showStaffWeek()
 }
-for(const title of [columns[0],'Статик',...columns.slice(1)]){
- const th=document.createElement('th');th.textContent=title;$('weekHead').append(th)
-}
+const weekOrder=sortable($('weekHead'),[
+ [columns[0],p=>p[0]],['Статик',p=>Number(p[1])],
+ [columns[1],p=>Number(!!weekData[p[1]]?.[8])],
+ ...columns.slice(2).map((title,i)=>[title,p=>Number(weekData[p[1]]?.[10+i]||0)])
+],()=>{
+ if(!archiveReady)return
+ $('weekRows').append(...weekOrder(roster).map(([,id])=>weekRows.get(id)))
+})
 $('weekSearch').oninput=$('weekFilter').onchange=filterWeek
 $('weekDate').onchange=()=>loadWeek($('weekDate').value||todayISO())
 $('prevWeek').onclick=()=>loadWeek($('weekDate').value,-7)
@@ -460,11 +872,17 @@ function openTab(){
   if(id===tab)link.setAttribute('aria-current','page')
   else link.removeAttribute('aria-current')
  }
- if(tab==='team')showPlayers()
- if(tab==='weekly')ensureArchive()
+ if(tab==='team')loadStaff()
+ if(tab==='weekly'){
+  ensureArchive()
+  if(!staffReady)loadStaff()
+ }
 }
 window.addEventListener('hashchange',openTab)
-window.addEventListener('online',ensureArchive)
+window.addEventListener('online',()=>{
+ ensureArchive()
+ if(!staffReady&&location.hash!=='#checks')loadStaff()
+})
 openTab()
 ensureArchive()
 const actions=['ПМП','Таблетки','Вакцинация','Лечение','ОМС','ДМС','Отмена вызова']
@@ -525,12 +943,17 @@ function applyRange(){
 }
 $('fromDate').onchange=$('toDate').onchange=applyRange
 $('clearRange').onclick=()=>{$('fromDate').value=$('toDate').value='';applyRange()}
-function priced(d){
+function priced(d,correction){
  const outside=!!(d.date&&((fromDate&&d.date<fromDate)||(toDate&&d.date>toDate)))
-
- const period=shiftFor(d.clock,hours),rate=rates[d.action+' / '+period]
- const verified=d.camera&&d.date&&validTime(d.clock)&&validRate(rate)
- return {...d,period,verified,outside,points:verified&&!outside?rate:0}
+ const action=correction?.action??d.action
+ const period=validTime(d.clock)?shiftFor(d.clock,hours):correction?.period||'?'
+ const rate=rates[action+' / '+period]
+ const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&validTime(d.clock))
+ return {...d,action,period,verified,outside,points:verified&&!outside?rate:0}
+}
+function resultFor(f){
+ const correction=actionCorrections.get(f.key)
+ return f.result&&correction?priced(f.result,correction):f.result
 }
 function mode(edit){
  $('rates').classList.toggle('editing',edit)
@@ -604,25 +1027,29 @@ function monday(date){
 function importGroups(){
  const groups=new Map()
  for(const f of files){
-  const d=f.result
+  const d=resultFor(f)
   if(!d||d.outside)continue
   const points=manual.get(f.key)??d.points
-  if(!points&&!manual.has(f.key))continue
+  if(!points&&!manual.has(f.key)&&!(actionCorrections.has(f.key)&&d.verified))continue
   const date=d.date||$('unknownDate').value
   if(!date||date<fromDate||(toDate&&date>toDate))continue
   const day=monday(date)
   if(!groups.has(day))groups.set(day,[])
-  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:manual.has(f.key)||!d.date})
+  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:manual.has(f.key)||actionCorrections.has(f.key)||!d.date})
  }
  return groups
 }
 function prepareTransfer(){
  const box=$('transfer')
  box.hidden=!files.length||done!==files.length
+ $('snapshotTransfer').hidden=box.hidden
  if(box.hidden)return
- const missing=files.filter(f=>f.result&&!f.result.date&&manual.get(f.key)>0).length
+ const missing=files.filter(f=>{
+  const d=resultFor(f)
+  return d&&!d.date&&(manual.get(f.key)??d.points)>0
+ }).length
  $('missingDay').hidden=!missing
- $('missingText').textContent='Дата для снимков без даты с ручными баллами ('+missing+')'
+ $('missingText').textContent='Дата для зачёта снимков без даты ('+missing+')'
  const select=$('targetWeek'),previous=select.value
  select.replaceChildren()
  for(const day of [...importGroups().keys()].sort()){
@@ -735,19 +1162,99 @@ function showImports(items){
 function summary(){
  const counts=new Map;let points=0,ok=0,review=0
  for(const f of files){
- if(!f.result){if(f.error)review++;continue}
- if(f.result.outside)continue
- const v=manual.get(f.key)??f.result.points
- if(v){ok++;points+=v;let k=f.result.action;counts.set(k,(counts.get(k)||0)+1)}else if(!manual.has(f.key)&&!f.result.verified)review++
+ const d=resultFor(f)
+ if(!d){if(f.error)review++;continue}
+ if(d.outside)continue
+ const v=manual.get(f.key)??d.points
+ if(v){ok++;points+=v;counts.set(d.action,(counts.get(d.action)||0)+1)}else if(!manual.has(f.key)&&!d.verified)review++
  }
  prepareTransfer()
  $('total').textContent=points;$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
- $('foot').hidden=!done;$('foot').textContent=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')+'   Снимок открывается по названию. Баллы можно исправить в таблице.'
+ const stats=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')
+ $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Действие и баллы можно исправить в таблице.'
+}
+let selectedSnapshot,snapshotUrl
+function releaseSnapshot(){
+ if($('snapshotViewer').open)$('snapshotViewer').close()
+ if(snapshotUrl)URL.revokeObjectURL(snapshotUrl)
+ snapshotUrl=undefined
+ $('expandSnapshot').disabled=true
+ $('snapshotImage').removeAttribute('src')
+ $('snapshotImage').hidden=true
+}
+function updateSnapshot(f){
+ const d=resultFor(f)
+ const score=d?manual.get(f.key)??d.points:0
+ $('snapshotFacts').textContent=d?[d.action,d.date?fmtDay(d.date):'',d.clock,d.period,score+' баллов'].filter(Boolean).join(' · '):f.error||''
+}
+async function showSnapshot(f){
+ if(selectedSnapshot===f)return
+ releaseSnapshot()
+ selectedSnapshot=f
+ $('snapshotDetails').hidden=false
+ $('snapshotTitle').textContent='Снимок '+f.num
+ $('snapshotLink').href=f.open
+ $('snapshotStatus').textContent='Загрузка снимка…'
+ $('snapshotTitle').focus()
+ updateSnapshot(f)
+ for(const file of files)file.row.classList.toggle('selectedRow',file===f)
+ const image=$('snapshotImage')
+ try{
+  const blob=await api('image',f.image)
+  if(selectedSnapshot!==f||$('snapshotDetails').hidden)return
+  snapshotUrl=URL.createObjectURL(blob)
+  image.src=snapshotUrl
+  image.hidden=false
+  $('snapshotStatus').textContent=''
+ }catch{
+  if(selectedSnapshot===f)$('snapshotStatus').textContent='Предпросмотр недоступен. Откройте оригинал.'
+ }
+}
+function closeSnapshot(){
+ const trigger=selectedSnapshot?.row.querySelector('.rowLink')
+ if(selectedSnapshot)selectedSnapshot.row.classList.remove('selectedRow')
+ selectedSnapshot=undefined
+ releaseSnapshot()
+ $('snapshotDetails').hidden=true
+ return trigger
+}
+$('closeSnapshot').onclick=()=>closeSnapshot()?.focus()
+$('snapshotImage').onload=()=>$('expandSnapshot').disabled=false
+$('snapshotImage').onclick=$('expandSnapshot').onclick=()=>{
+ if(!snapshotUrl||$('expandSnapshot').disabled)return
+ const viewer=$('snapshotViewer')
+ $('viewerTitle').textContent=$('snapshotTitle').textContent
+ $('viewerImage').src=snapshotUrl
+ viewer.showModal()
+ if(viewer.requestFullscreen)viewer.requestFullscreen().catch(()=>{})
+}
+$('closeViewer').onclick=()=>$('snapshotViewer').close()
+$('snapshotViewer').addEventListener('close',()=>{
+ $('viewerImage').removeAttribute('src')
+ if(document.fullscreenElement===$('snapshotViewer'))document.exitFullscreen().catch(()=>{})
+ if(!$('expandSnapshot').disabled)$('expandSnapshot').focus()
+})
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement===$('snapshotViewer'))$('snapshotViewer').dataset.fullscreen='yes'
+ else if($('snapshotViewer').dataset.fullscreen){
+  delete $('snapshotViewer').dataset.fullscreen
+  if($('snapshotViewer').open)$('snapshotViewer').close()
+ }
+})
+$('snapshotImage').onerror=()=>{
+ releaseSnapshot()
+ $('snapshotStatus').textContent='Предпросмотр недоступен. Откройте оригинал.'
+}
+$('snapshotTransfer').onclick=e=>{
+ e.preventDefault()
+ $('transfer').scrollIntoView({block:'nearest'})
+ $('targetId').focus({preventScroll:true})
 }
 function rowPriority(f){
  if(f.error)return 0
- if(f.result&&!f.result.outside&&!f.result.verified&&!manual.has(f.key))return 1
+ const d=resultFor(f)
+ if(d&&!d.outside&&!d.verified&&!manual.has(f.key))return 1
  return 2
 }
 function positionRow(f){
@@ -765,18 +1272,61 @@ function positionRow(f){
 }
 function render(f){
  positionRow(f)
- const r=f.row,d=f.result;r.replaceChildren()
- const a=document.createElement('a');a.textContent=f.num+'  '+f.name;a.href=f.open;a.target='_blank';a.rel='noopener noreferrer';r.insertCell().append(a)
+ const r=f.row,d=resultFor(f);r.replaceChildren()
+ const button=document.createElement('button')
+ button.type='button';button.className='rowLink';button.textContent=f.num+'  '+f.name
+ button.setAttribute('aria-controls','snapshotDetails')
+ button.onclick=()=>showSnapshot(f)
+ r.insertCell().append(button)
+ if(selectedSnapshot===f)updateSnapshot(f)
  if(!d){const c=r.insertCell();c.colSpan=7;c.textContent=f.error||'В очереди';return}
- r.className=({'День':'day','Ночь':'night','Обед':'lunch'})[d.period]||''
- for(const x of [d.camera?'Да':'?',d.action,d.date?d.date.split('-').reverse().join('.'):'?',d.clock,d.period])r.insertCell().textContent=x
+ r.className=selectedSnapshot===f?'selectedRow':''
+ r.insertCell().textContent=d.camera?'Да':'?'
+ const correction=actionCorrections.get(f.key)
+ const actionCell=r.insertCell()
+ const dateCell=r.insertCell()
+ dateCell.textContent=d.date?fmtDay(d.date):'—'
+ r.insertCell().textContent=d.clock
+ const shiftCell=r.insertCell()
+ shiftCell.textContent=d.period
+ if(d.outside)actionCell.textContent=d.action
+ else{
+  const select=document.createElement('select')
+  select.dataset.field='action'
+  select.setAttribute('aria-label','Действие на снимке '+f.num)
+  select.add(new Option(f.result.action==='?'?'Выбрать действие':f.result.action+' (авто)',''))
+  for(const action of actions)select.add(new Option(action,action))
+  select.value=correction?.action||''
+  select.toggleAttribute('data-corrected',!!correction)
+  select.onchange=()=>{
+   if(select.value)actionCorrections.set(f.key,{action:select.value,period:correction?.period})
+   else actionCorrections.delete(f.key)
+   render(f);summary();r.querySelector('[data-field="action"]').focus()
+  }
+  actionCell.append(select)
+  if(correction&&!validTime(d.clock)){
+   const shift=document.createElement('select')
+   shift.dataset.field='shift'
+   shift.setAttribute('aria-label','Смена для снимка '+f.num)
+   shift.add(new Option('Выбрать смену',''))
+   for(const period of ['День','Обед','Ночь'])shift.add(new Option(period,period))
+   shift.value=correction.period||''
+   shift.onchange=()=>{
+    correction.period=shift.value
+    render(f);summary();r.querySelector('[data-field="shift"]').focus()
+   }
+   shiftCell.replaceChildren(shift)
+  }
+ }
  const status=r.insertCell(),cell=r.insertCell(),input=document.createElement('input'),reset=document.createElement('button')
  if(d.outside){r.classList.add('outside');status.textContent='Вне периода';cell.textContent='0';return}
  input.type='number';input.min=0;input.setAttribute('aria-label','Баллы за снимок '+f.num)
  reset.textContent='↺';reset.title='Вернуть расчёт ('+d.points+')';reset.className='reset'
  function refresh(){
  const m=manual.has(f.key);input.value=manual.get(f.key)??d.points;reset.hidden=!m;input.className=m?'manual':''
- status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?'Проверить':!d.points?'Исключено':d.action==='Отмена вызова'?'Отменён':'Зачтено'
+ status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?(correction?'Выберите смену':'Проверить'):!d.points?'Исключено':correction?'Зачтено вручную':d.action==='Отмена вызова'?'Отменён':'Зачтено'
+ status.dataset.state=+input.value?'ok':!m&&!d.verified?'review':''
+ if(selectedSnapshot===f)updateSnapshot(f)
  }
  input.onchange=()=>{const x=input.valueAsNumber;if(Number.isSafeInteger(x)&&x>=0){if(x===d.points)manual.delete(f.key);else manual.set(f.key,x)}refresh();positionRow(f);summary()}
  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){refresh();input.blur()}}
@@ -787,6 +1337,7 @@ $('run').onclick=async e=>{
  const links=[...new Set(($('links').value.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(e.shiftKey)cache.clear()
+ closeSnapshot()
  $('targetId').value='';$('unknownDate').value=''
  $('run').disabled=true;$('links').disabled=true;$('alerts').textContent='';$('rows').replaceChildren();files=[];done=0;summary()
  $('msg').textContent='Открываем ссылки…';$('empty').textContent='Загружаем список снимков…';$('empty').hidden=false

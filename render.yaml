@@ -9,5 +9,7 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
-      - key: IMPORT_D1_ONCE
-        value: "yes"
+      - key: BODYCHECK_PASSWORD
+        sync: false
+      - key: BODYCHECK_SESSION_KEY
+        generateValue: true

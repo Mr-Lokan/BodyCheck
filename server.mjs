@@ -53,6 +53,91 @@ async function list(link){
  return result
 }
 const archiveHeaders={'Cache-Control':'no-store','Access-Control-Allow-Origin':'https://mr-lokan.github.io','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}
+const requirePassword=false
+const authHeaders={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
+const authEncoder=new TextEncoder()
+const sessionDuration=12*60*60
+const attemptWindow=15*60*1000
+const hex=bytes=>Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('')
+const hmacKey=(secret,usage)=>crypto.subtle.importKey('raw',authEncoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,usage)
+const sign=(key,data)=>crypto.subtle.sign('HMAC',key,authEncoder.encode(data))
+function loginPage(message='',status=200){
+ return new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyChek СМП</title>
+ <style>*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:#17302a;font:16px/1.5 system-ui,sans-serif}
+ .development{text-align:center;background:#fff1cb;color:#63470b;padding:.4rem;font-weight:650}
+ main{width:min(92vw,430px);margin:clamp(2rem,12vh,7rem) auto;padding:1.6rem;border:1px solid #dce6e0;border-radius:12px;background:white}
+ h1{margin:0 0 .6rem;font-size:1.8rem}label,input,button{display:block;width:100%}
+ input,button{font:inherit;border-radius:8px;padding:.7rem;margin-top:.4rem}input{border:1px solid #8ba79b}
+ button{margin-top:1rem;background:#176550;color:white;border:0;font-weight:650;cursor:pointer}
+ p{color:#932f25}</style>
+ <div class="development">В разработке</div><main><h1>BodyChek СМП</h1>
+ <form method="post" action="/login"><label for="password">Пароль доступа</label>
+ <input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" autofocus>
+ <button>Войти</button></form>${message?`<p role="alert">${message}</p>`:''}</main></html>`,
+ {status,headers:{...authHeaders,'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}})
+}
+function authCookie(request,value,age){
+ const secure=new URL(request.url).protocol==='https:'||request.headers.get('x-forwarded-proto')==='https'
+ const name=secure?'__Host-bodycheck':'bodycheck_session'
+ return {name,header:name+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; SameSite=Strict'+(secure?'; Secure':'')}
+}
+async function readPassword(request){
+ if(request.headers.get('content-type')?.split(';')[0]!=='application/x-www-form-urlencoded'||!request.body)return ''
+ const reader=request.body.getReader(),decoder=new TextDecoder()
+ let size=0,body=''
+ try{
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   size+=value.byteLength
+   if(size>1024){await reader.cancel();return ''}
+   body+=decoder.decode(value,{stream:true})
+  }
+ }finally{reader.releaseLock()}
+ const password=new URLSearchParams(body+decoder.decode()).get('password')||''
+ return password.length<=128?password:''
+}
+async function guard(request,env,path){
+ const enabled=requirePassword||env.BODYCHECK_PASSWORD||env.BODYCHECK_SESSION_KEY
+ if(!enabled)return
+ const denied=()=>Response.json({error:'Сессия закончилась. Обновите страницу и войдите снова.'},{status:401,headers:{...archiveHeaders,...authHeaders}})
+ if(request.method==='OPTIONS')return denied()
+ const password=env.BODYCHECK_PASSWORD,secret=env.BODYCHECK_SESSION_KEY
+ if(!password||!secret||!env.DB){
+  return request.method==='GET'?loginPage('Вход временно недоступен.',503):new Response(null,{status:503,headers:authHeaders})
+ }
+ const site=request.headers.get('sec-fetch-site')
+ if(request.method==='POST'&&site&&site!=='same-origin'&&site!=='none')return denied()
+ const key=await hmacKey(secret+'\n'+password,['sign','verify'])
+ const cookie=authCookie(request,'',0)
+ const redirect=header=>new Response(null,{status:303,headers:{...authHeaders,Location:'/','Set-Cookie':header}})
+ if(path==='/login'&&request.method==='POST'){
+  const submitted=await readPassword(request)
+  const now=Date.now()
+  const client=hex(await sign(key,'login:'+String(request.headers.get('cf-connecting-ip')||env.BODYCHECK_CLIENT_IP||'unknown')))
+  const {results}=await env.DB.prepare(`INSERT INTO archive_limits(client,attempts,until_ms) VALUES(?,1,?)
+   ON CONFLICT(client) DO UPDATE SET attempts=CASE WHEN archive_limits.until_ms<=? THEN 1 ELSE archive_limits.attempts+1 END,
+   until_ms=CASE WHEN archive_limits.until_ms<=? THEN excluded.until_ms ELSE archive_limits.until_ms END
+   RETURNING attempts`).bind(client,now+attemptWindow,now,now).all()
+  if(results[0].attempts>15)return loginPage('Слишком много попыток. Повторите вход через 15 минут.',429)
+  if(!submitted)return loginPage('Неверный пароль.',401)
+  const expected=await sign(await hmacKey(password,['sign']),'BodyChek sign in')
+  if(!await crypto.subtle.verify('HMAC',await hmacKey(submitted,['verify']),expected,authEncoder.encode('BodyChek sign in')))return loginPage('Неверный пароль.',401)
+  await env.DB.prepare('DELETE FROM archive_limits WHERE client=?').bind(client).run()
+  const expires=Math.floor(now/1000)+sessionDuration
+  const payload=expires+'.'+hex(crypto.getRandomValues(new Uint8Array(16)))
+  const value=payload+'.'+hex(await sign(key,payload))
+  return redirect(authCookie(request,value,sessionDuration).header)
+ }
+ if(path==='/bodycheck-logout'&&request.method==='POST')return redirect(cookie.header)
+ const value=request.headers.get('cookie')?.split(';').map(item=>item.trim()).find(item=>item.startsWith(cookie.name+'='))?.slice(cookie.name.length+1)
+ const match=value?.match(/^(\d{10,12}\.[0-9a-f]{32})\.([0-9a-f]{64})$/)
+ if(match&&Number(match[1].split('.')[0])>Date.now()/1000){
+  const signature=Uint8Array.from(match[2].match(/../g),byte=>parseInt(byte,16))
+  if(await crypto.subtle.verify('HMAC',key,signature,authEncoder.encode(match[1])))return
+ }
+ return request.method==='GET'&&(path==='/'||path==='/login')?loginPage():denied()
+}
 async function archive(request,env){
  const out=(body,status=200)=>Response.json(body,{status,headers:archiveHeaders})
  const fail=(error,status=400)=>out({error},status)
@@ -64,6 +149,31 @@ async function archive(request,env){
  const db=env.DB
  const sql=(q,...args)=>db.prepare(q).bind(...args)
  const {op,week,player,data,version,confirm}=await request.json()
+ if(op==='staff'){
+  const [positions,assignments]=await Promise.all([
+   db.prepare('SELECT id,name FROM staff_positions').all(),
+   db.prepare('SELECT player,position FROM staff_assignments').all()
+  ])
+  return out({positions:positions.results,assignments:Object.fromEntries(assignments.results.map(r=>[r.player,r.position]))})
+ }
+ if(op==='addPosition'){
+  const name=typeof data==='string'?data.normalize('NFKC').trim().replace(/\s+/g,' '):''
+  if(!name||name.length>80)return fail('Введите название должности до 80 символов')
+  const id=name.toLocaleLowerCase('ru')
+  const result=await sql('INSERT INTO staff_positions(id,name) VALUES(?,?) ON CONFLICT(id) DO NOTHING',id,name).run()
+  if(!result.meta.changes)return fail('Такая должность уже есть',409)
+  return out({id,name},201)
+ }
+ if(op==='assignPosition'){
+  if(typeof player!=='string'||!/^\d{1,12}$/.test(player)||typeof data!=='string'||data.length>160)return fail('Некорректное назначение')
+  if(!data){
+   await sql('DELETE FROM staff_assignments WHERE player=?',player).run()
+  }else{
+   const result=await sql('INSERT INTO staff_assignments(player,position) SELECT ?,id FROM staff_positions WHERE id=? ON CONFLICT(player) DO UPDATE SET position=excluded.position',player,data).run()
+   if(!result.meta.changes)return fail('Должность не найдена',404)
+  }
+  return out({ok:true})
+ }
  if(op==='reset'){
   if(confirm!=='СБРОСИТЬ')return fail('Подтвердите сброс',403)
   if(week!=='all'&&!/^\d{4}-\d\d-\d\d$/.test(week))return fail('Выберите неделю')
@@ -92,11 +202,19 @@ async function archive(request,env){
  return out({version:version+1})
 }
 export default {async fetch(request,env){
- if(new URL(request.url).pathname==='/archive'){
+ const path=new URL(request.url).pathname
+ try{
+  const publicCheck=request.method==='POST'&&(path==='/list'||path==='/image')
+  const blocked=publicCheck?null:await guard(request,env,path)
+  if(blocked)return blocked
+ }catch{
+  return request.method==='GET'?loginPage('Вход временно недоступен.',503):new Response(null,{status:503,headers:authHeaders})
+ }
+ if(path==='/archive'){
   try{return await archive(request,env)}catch(err){console.error(err.message);return Response.json({error:'База временно недоступна'},{status:503,headers:archiveHeaders})}
  }
- const path=new URL(request.url).pathname
- if(path==='/')return new Response(page,{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'no-referrer'}})
+ if(path==='/')return new Response(requirePassword||env.BODYCHECK_PASSWORD?page.replace('action="/bodycheck-logout" hidden','action="/bodycheck-logout"'):page,
+  {headers:{...authHeaders,'Content-Type':'text/html;charset=utf-8'}})
  if(request.method!=='POST')return new Response(null,{status:404})
  try{
   const {url}=await request.json()

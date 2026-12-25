@@ -6,6 +6,7 @@ const pool=await connect(),client=await pool.connect()
 try{
  await client.query('BEGIN')
  await client.query('CREATE TEMP TABLE reports (LIKE public.reports INCLUDING ALL) ON COMMIT DROP')
+ for(const table of ['staff_positions','staff_assignments'])await client.query('CREATE TEMP TABLE '+table+' (LIKE public.'+table+' INCLUDING ALL) ON COMMIT DROP')
  const DB=adapter(client)
  const week='2026-12-21', player='5341'
  async function call(op,args={},status=200){
@@ -23,6 +24,10 @@ try{
  assert.equal((await call('list')).weeks.length,0)
  await call('save',{data,version:2},409)
  await client.query('TRUNCATE pg_temp.reports')
+ const sample=async op=>op==='list'?{weeks:[week]}:op==='staff'?{positions:[{id:'test',name:'Test'}],assignments:{[player]:'test'}}:{values:{[player]:data},versions:{[player]:1}}
+ assert.deepEqual(await migrate(client,sample),{weeks:1,records:1,positions:1,assignments:1})
+ assert.deepEqual(await call('staff'),await sample('staff'))
+ await client.query('TRUNCATE pg_temp.reports,pg_temp.staff_assignments,pg_temp.staff_positions')
  if(process.env.TEST_MIGRATION==='yes'){
   const counts=await migrate(client,source)
   assert.deepEqual(await migrate(client,source),counts)
