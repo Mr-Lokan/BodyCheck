@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyChek СМП</title>
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BodyCheck</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#162944;font:16px/1.5 "Segoe UI",Arial,sans-serif}main,header>div{max-width:1250px;margin:auto;padding:0 4%}header{background:#122742;color:white}header>div,.flex,.brand,nav{display:flex;align-items:center;justify-content:space-between;gap:16px}header>div{height:82px}.brand{font-weight:700;font-size:24px;letter-spacing:-1px}.brand span{color:#55e4c6}small,.note{font-size:14px;color:#586b83}header small{color:#b7c7da;border-left:1px solid #50647b;padding-left:18px;font-weight:400;letter-spacing:0}button,textarea,input{font:inherit}button{cursor:pointer;padding:13px 24px;border:0;border-radius:10px;font-weight:600;color:#fff;background:#007869}button:hover{filter:brightness(1.12)}button:disabled{opacity:.6;cursor:wait}header button,.subtle{background:transparent;color:inherit;border:1px solid #52637b;padding:8px 15px;font-size:14px}h1{font-size:29px;letter-spacing:-.7px;margin:32px 0 17px}h2{font-size:20px;margin:0}section,article,dialog{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:22px;box-shadow:0 3px 7px #1d355006}textarea{display:block;width:100%;resize:vertical;border:1px solid #cad7e3;border-radius:10px;background:#f9fbfd;padding:13px;margin:13px 0;min-height:78px;color:inherit}textarea:focus,input:focus{outline:2px solid #009f8f}nav{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr)}article{padding:15px 21px;color:#51657e;font-size:15px}article b{display:block;font-size:31px;color:#142844;font-variant-numeric:tabular-nums}article:last-child{background:#132e49;color:#d8e6f1}article:last-child b{color:#69ebcd}article:nth-child(3) b{color:#b85e10}.head{padding:18px 22px;flex-wrap:wrap}.results{padding:0;overflow:hidden;margin-bottom:30px}.legend{font-size:14px;display:flex;gap:15px}.legend i{display:inline-block;height:12px;width:12px;border-radius:4px;margin-right:6px;border:1px solid #cbd6df}.lunch{background:#ffbb69}.night{background:#213651;color:white}.day{background:white}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:15px}td,th{padding:13px 15px;border-bottom:1px solid #839abc36}th{background:#eaf0f6;color:#435a73;font-size:14px}td a{color:inherit;text-decoration:underline;text-decoration-color:#899bb2;display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}input{width:66px;padding:4px;border:1px solid #9aaec1;border-radius:6px;font-weight:bold;background:#ffffffef;color:#16344a;text-align:center}.manual{background:#ffe59b}#empty{text-align:center;padding:38px;color:#65758b}#foot{padding:14px 22px;font-size:14px;color:#52677e}#bar{height:3px;background:#12b497;width:0}dialog{max-width:min(96vw,560px)}dialog::backdrop{background:#0e233a99}.reset{background:transparent;color:inherit;padding:4px 8px;font-size:18px}#msg{overflow-wrap:anywhere}#alerts{color:#ab3926;font-size:14px;white-space:pre-line}.status{font-weight:600}#links{font-size:16px}
 @media(max-width:760px){nav{grid-template-columns:1fr 1fr;gap:9px}header small{display:none}header>div{height:68px}.flex{flex-wrap:wrap}section{padding:16px}h1{font-size:24px;margin:20px 0 12px}article{padding:10px 14px}article b{font-size:25px}.brand{gap:8px;font-size:20px}#run{width:100%}.head{padding:15px}#empty{padding:22px}}
@@ -331,11 +331,118 @@ body:has(#snapshotViewer[open]){overflow:hidden}
  #shotPrev{left:2px}#shotNext{right:2px}
 }
 
+:root{--accent:#6726ce;--ink:#241639;--muted:#655978;--canvas:#faf8ff;--line:#e1d6f8;--soft:#f4efff;--active:#eee3ff}
+[hidden]{display:none!important}
+body{background:linear-gradient(120deg,#fffafa,#f7f3ff 55%,#fbf8ff);min-height:100vh}
+header{background:linear-gradient(115deg,#ffebe6,#fce5f3 45%,#ebddff);position:static}
+main,.topbar{max-width:1840px;padding:0 1.85vw}
+.topbar{display:flex;align-items:center;min-height:64px;gap:2vw;padding-block:8px}
+.brand:before{display:none}
+.topbar .brand{display:flex;align-items:center;font-size:clamp(23px,2vw,34px);font-weight:800;letter-spacing:-1px;gap:0}
+.brand b{color:#742be1;margin-left:10px}
+.brand svg{width:1.5em;height:1.45em}
+.topbar .tabs a{font-size:clamp(15px,1.26vw,20px);color:var(--ink);font-weight:650;padding:7px 1.5vw}
+.topbar .tabs a[aria-current],#run,#zoomSteps button.active,#snapshotViewer .shotTools button[aria-pressed=true]{color:white;background:linear-gradient(#7a33e7,#5520b1);border-color:transparent}
+#progressInfo{margin-left:auto;font-size:14px;min-width:16vw}
+#progressTrack{height:11px;border-radius:9px;border:1px solid #d1b4ff;background:#fffbff;margin-top:4px;overflow:hidden}
+#progressTrack #bar{margin:0;width:0;height:100%;border-radius:8px;background:linear-gradient(#883ce9,#5924b9)}
+svg[aria-hidden]{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1.25em;height:1.25em;flex-shrink:0}
+#periodToggle,#rules,#linkBox,#snapshotViewer .shotTools button{display:flex;align-items:center;gap:8px}
+#periodToggle,#rules{border:1px solid #dcc9fa;background:#efe3ff;color:#452080;font-weight:600;white-space:nowrap}
+#periodToggle.filtered{background:#6320b7;color:white}
+#checkTop{display:grid;grid-template-columns:1.27fr 1fr;align-items:center;gap:2vw;margin:14px 0}
+#checks h1{margin:0 0 10px;font-size:clamp(28px,2.55vw,42px);font-weight:800}
+#linkLine{display:flex;gap:10px;align-items:start}
+#linkBox{background:white;border:1px solid #d7c3fa;border-radius:10px;padding:0 12px;flex:1;min-width:0;color:var(--accent)}
+#links{resize:vertical;min-height:42px;height:42px;line-height:24px;padding:9px 0;flex:1;min-width:0;margin:0;border:none;font-size:16px}
+#links:focus{height:96px;outline:0}
+#linkBox:focus-within{outline:2px solid var(--accent)}
+#run,#rules{width:auto;min-height:44px;padding:0 1.1vw;margin:0;font-size:15px}
+#checkTop .resultStats{display:flex;align-items:stretch;gap:1vw;border-left:1px solid #d5bff8;padding-left:1.7vw;flex-wrap:nowrap}
+#checkTop .resultStats span{background:#f0e7ff;border:1px solid #e4d5fa;border-radius:12px;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:.75vw;font-size:clamp(12px,.96vw,16px);padding:8px .85vw;color:var(--ink);font-weight:600;line-height:1.25;flex:1}
+.resultStats svg{grid-row:span 2;color:#7529de;font-size:1.5em}
+#checkTop .resultStats b{font-size:clamp(21px,1.8vw,32px);color:inherit}
+#checkTop .resultStats span:nth-child(2){background:#ebf6ec;border-color:#d8ecd8}
+.resultStats span:nth-child(2) svg{color:#349927}
+#checkTop .resultStats span:last-child{background:#fff5ec;border-color:#f8e6db}
+.resultStats span:last-child svg{color:#eb8800}
+#datePanel,#range{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#datePanel{padding:0 12px;margin-bottom:10px}
+.results{padding:0;border:0;background:none}
+#reviewGrid{display:grid;grid-template-columns:minmax(320px,28%) minmax(0,1fr);gap:1vw;--height:clamp(530px,calc(100dvh - 212px),1000px)}
+#reviewList,#reviewPanel{height:var(--height);min-width:0}
+#reviewList{overflow:auto;scrollbar-width:thin;scrollbar-color:#d9c4fb transparent}
+#reviewPanel,#reviewList details{background:#ffffffad;border:1px solid #dac6fd;border-radius:15px;padding:10px}
+#reviewList details{margin:0 0 10px}
+#reviewList summary{list-style:none;display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,#f3edff,#efe6fd);font-size:clamp(17px,1.38vw,23px);font-weight:700;padding:7px 10px;border-radius:8px;cursor:pointer}
+#reviewList summary:after{content:'⌄';margin-left:auto}
+#reviewList details:not([open]) summary:after{transform:rotate(-90deg)}
+#reviewList summary svg{color:#7326de}
+#reviewList details:nth-child(3) svg,.passed svg{color:#329028}
+.reviewRow{display:grid;grid-template-columns:auto 28% 1fr auto;gap:.7vw;align-items:center;width:100%;color:var(--ink);background:none;text-align:left;padding:6px;border-radius:7px;border-bottom:1px solid #eee7f9;font-size:clamp(14px,1.05vw,18px);line-height:1.2}
+.reviewRow img,#film img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px;background:#ede7f5}
+.reviewRow img{height:clamp(42px,5.35vh,70px)}
+.reviewRow small{display:block;font-weight:500;color:#533f72;font-size:.95em;margin-top:3px}
+.reviewRow small[data-period="Обед"]{color:#b64b00}
+.reviewRow small[data-period="Ночь"]{color:white;background:#362c50;width:fit-content;border-radius:5px;padding:1px 5px}
+.reviewRow b{background:#eee6fa;border-radius:7px;padding:4px 7px;white-space:nowrap}
+.reviewRow:hover{background:#f5efff}
+.checkAgain svg{color:#ed660c}
+.reviewRow.current,#film .current{background:#eedfff;outline:2px solid #963cff;outline-offset:-2px}
+#reviewPanel #snapshotViewer{position:static;width:100%;height:100%;display:flex;flex-direction:column;gap:10px;background:none;color:var(--ink);border:none;border-radius:0;color-scheme:light;max-width:none;margin:0}
+#reviewPanel #snapshotViewer.expanded{position:fixed;inset:0;z-index:1000;padding:12px;background:#faf7ff}
+body:has(#snapshotViewer.expanded){overflow:hidden}
+#snapshotViewer .shotTools{justify-content:space-between;background:none;gap:6px;padding:0;order:0}
+#snapshotViewer .shotTools button{background:#f6f3fb;color:var(--ink);border:1px solid #ded5ec;font-size:clamp(12px,.97vw,16px);padding:5px .8vw;min-height:34px}
+#snapshotViewer .shotTools button:hover{color:#5426ba;background:#ece1ff}
+#shotPresets{gap:.6vw}
+#zoomSteps{font-size:14px;font-weight:600}
+#snapshotViewer .shotTools>.shotGroup:last-child,#closeViewer,#backToRow,.shotBottom,#viewerTitle{display:none}
+#snapshotViewer .shotStage{flex:1;border:10px solid #242131;border-radius:12px;background:#181624}
+#snapshotViewer .shotStage button{border-radius:50%;width:42px;height:42px;background:#171421dc}
+#film{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px;flex-shrink:0}
+#film button{padding:3px;min-height:0;width:calc((100% - 48px)/9);flex:none;aspect-ratio:1.65;background:none}
+#editCard{display:flex;align-items:end;gap:1.6vw;border-radius:12px;border:1px solid var(--line);padding:10px 14px;font-weight:650;background:#fcfaff}
+#editCard>div{min-width:0;position:relative;flex:1}
+#editCard>div:first-child,#editCard>div:has(input[type=date]){flex:1.6}
+#editCard :is(input,select){display:block;width:100%;height:39px;font:inherit;font-weight:500;border-radius:8px;border:1px solid #cdbde3;padding:0 7px;background:white;margin:4px 0 0}
+#editCard .reset{position:absolute;right:0;top:0;padding:0 5px}
+.scoreState{background:#fff0d9;color:#965010;padding:8px;border-radius:9px;text-align:center;font-size:14px}
+.scoreState[data-ok=true]{background:#e5f5e4;color:#195b18}
+#snapshotViewer .shotHeader{padding:0 4px;font-size:13px;gap:12px}
+#snapshotViewer #snapshotLink,#shotCount{color:#5b378f}
+#snapshotViewer #expandSnapshot{padding:0;width:28px;min-height:24px;color:var(--accent);background:#ede6ff}
+#snapshotViewer .shotBottom{display:flex;padding:0;order:5}
+#snapshotViewer #snapshotFacts span{background:#efe9fa;color:#523775;padding:2px 6px;font-size:12px}
+#snapshotViewer #snapshotFacts .warn{background:#fff0d7;color:#893d05}
+#snapshotFacts span:not(.warn),#snapshotTransfer{display:none}
+#snapshotViewer .shotBottom:not(:has(.warn)){display:none}
+.results:not(.tableMode) .resultScroll,.tableMode #reviewGrid{display:none}
+#empty{text-align:center;padding:12vh 16px;border:1px dashed #ccafea;border-radius:15px;background:#ffffff99}
+.checkStatus,#foot{font-size:14px;margin:10px 0}
+#viewSwitch{float:right}
+@media(max-width:1230px){#checkTop{grid-template-columns:1fr;gap:10px}#checkTop .resultStats{border:none;padding:0}#checkTop .resultStats span{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px}#progressInfo{display:none}#periodToggle{margin-left:auto}#zoomSteps span{display:none}#reviewGrid{--height:clamp(540px,calc(100dvh - 254px),850px)}#editCard{font-size:14px;gap:7px}}
+@media(max-width:960px){#reviewGrid{grid-template-columns:1fr}#reviewPanel{grid-row:1;height:clamp(520px,83vw,780px)}#reviewList{height:auto;max-height:60vh}.reviewRow{grid-template-columns:auto 110px 1fr auto}.topbar{gap:6px}.topbar .tabs{order:4;width:100%}#snapshotViewer .shotTools{justify-content:center}#editCard{flex-wrap:wrap}#editCard>div{min-width:110px;flex:auto}#linkLine{flex-wrap:wrap}#linkBox{flex-basis:50%}#checkTop .resultStats{display:grid;grid-template-columns:1fr 1fr}#checkTop .resultStats span{justify-content:start;padding:4px 9px}#rules{padding:4px 10px}#film button{width:18%}}
+@media(max-width:600px){#reviewPanel{height:630px;padding:6px}#shotPresets svg{display:none}#snapshotViewer .shotTools button{padding:4px 6px;font-size:11px}#checkTop .resultStats span{font-size:12px;gap:4px}#editCard>div,#editCard>div:first-child,#editCard>div:has(input[type=date]){flex:1 1 45%}#periodToggle{font-size:12px;padding:6px}.topbar .tabs a{font-size:14px}#reviewPanel #snapshotViewer{gap:6px}#snapshotViewer .shotStage{border-width:3px}#linkBox{flex-basis:100%}#run{flex:1}}
+
+
+#snapshotViewer #closeViewer,#snapshotViewer #backToRow{display:none}
+#snapshotViewer #zoomSteps .active{background:linear-gradient(#7a33e7,#5520b1);color:white}
+#snapshotViewer #editCard .reset{color:var(--accent);background:none;min-height:20px}
+#editCard select.scoreState{background:#fff0d9;color:#843c0a;border:0}
+#editCard select.scoreState[data-ok=true]{background:#e3f6e0;color:#155819}
+#snapshotViewer #film .current{outline-offset:-2px}
+#film img:not([src]),.reviewRow img:not([src]){visibility:hidden}
+#snapshotViewer #snapshotStatus{color:white}
+@media(max-width:1230px){#progressInfo{display:block;font-size:12px}#periodToggle{margin-left:0}}
+@media(max-width:960px){#progressInfo{width:100%;order:5;display:flex;align-items:center;gap:6px}#progressTrack{flex:1}#periodToggle{margin-left:auto}}
+@media(min-width:961px) and (max-height:800px){#reviewPanel #snapshotViewer{gap:5px}#editCard{padding:4px 9px}#film button{max-height:47px}#reviewGrid{--height:max(505px,calc(100dvh - 200px))}}
 </style>
-<header><div class="development">В разработке</div><div class="topbar">
-<a class="brand" href="#checks">BodyChek СМП</a>
+<header><div class="topbar">
+<a class="brand" href="#checks"><svg viewBox="0 0 50 48"><path fill="#7631df" d="M15 3h14v13h13v14H29v13H15V30H2V16h13z"/><circle cx="34" cy="32" r="14" fill="#7225d5" stroke="white" stroke-width="2"/><path d="M27 32l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Body</b>Check</a>
 <nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></nav>
-<button id="rules">Как считаются баллы</button>
+<div id="progressInfo">Прогресс проверки: <b id="progressLabel">0 из 0 (0%)</b><div id="progressTrack"></div></div>
+<button id="periodToggle" title="Период зачёта" aria-label="Период зачёта"><span id="todayLabel"></span></button>
 <a id="archiveLogin" href="/login" hidden>Войти в архив</a>
 <form class="signOut" method="post" action="/bodycheck-logout" hidden><button type="submit">Выйти</button></form>
 </div></header>
@@ -389,21 +496,25 @@ body:has(#snapshotViewer[open]){overflow:hidden}
 <p id="positionError" role="alert"></p>
 <div class="flex"><button type="button" id="cancelPosition" class="subtle">Отмена</button><button id="createPosition">Добавить</button></div>
 </form></dialog></div>
-<div id="checks"><h1>Проверка снимков</h1>
-<section class="checkForm"><div><label for="links"><b>Ссылки на папки и снимки</b></label>
-<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe · Files.fm · Imgur</small></div>
-<div class="checkPeriod"><b>Период зачёта</b><div id="range">
+<div id="checks"><div id="checkTop"><div><h1>Проверка снимков</h1>
+<div id="linkLine"><div id="linkBox"><textarea id="links" rows="1" aria-label="Ссылки на папки и снимки" placeholder="Вставьте одну или несколько ссылок"></textarea></div></div></div></div>
+<button id="rules">Как считаются баллы</button>
+<section id="datePanel" hidden><b>Период зачёта</b><div id="range">
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
 <button class="subtle" id="clearRange">Все даты</button>
-</div><div id="rangeError" role="alert"></div><button id="run">Проверить</button></div>
-<div class="checkStatus"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><div id="alerts"></div>
+</div></section><div id="rangeError" role="alert"></div><button id="run">Проверить</button>
+<div class="workspace" id="resultWorkspace"><section class="results"><div class="resultStats"><span>Снимки <b id="n">0</b></span><span>Зачтено <b id="ok">0</b></span><span>Перепроверить <b id="review">0</b></span><span>Баллы <b id="total">0</b></span></div>
+<div id="bar"></div>
+<div id="reviewGrid" hidden><div id="reviewList"></div><div id="reviewPanel"></div></div>
+<div id="zoomSteps" class="shotGroup"><span>Увеличение:</span><button data-zoom="1">100%</button><button data-zoom="1.25">125%</button><button data-zoom="1.5">150%</button><button data-zoom="2">200%</button></div>
+<div id="film"></div><div id="editCard"></div>
+<div class="resultScroll"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty">Вставьте ссылки и нажмите «Проверить». Здесь появятся снимки.<br><button id="setPeriod" class="subtle">Выбрать период зачёта</button></div><button id="viewSwitch" class="subtle" hidden>Таблица</button>
+<div class="checkStatus"><div class="note" id="msg" aria-live="polite">Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe · Files.fm · Imgur</div><div id="alerts"></div>
 <button id="retryMissing" type="button" hidden>Повторить пропущенные</button>
-<details id="albumStatus" hidden><summary id="albumTitle"></summary><div id="albumRows"></div></details></div></section>
-<div class="workspace" id="resultWorkspace"><section class="results"><div class="head"><h2>Результаты</h2>
-<div class="resultStats"><span>Снимки <b id="n">0</b></span><span>Зачтено <b id="ok">0</b></span><span>Перепроверить <b id="review">0</b></span><span>Баллы <b id="total">0</b></span></div></div>
-<div id="bar"></div><div class="resultScroll"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div>
+<details id="albumStatus" hidden><summary id="albumTitle"></summary><div id="albumRows"></div></details></div>
+<div id="foot"  hidden></div>
 <button id="showTotals" type="button" aria-haspopup="dialog" aria-controls="scanTotals" hidden>Итоги проверки</button>
 <dialog id="scanTotals" aria-labelledby="totalsHeading">
 <div class="flex"><h2 id="totalsHeading">Итоги проверки</h2><button type="button" class="subtle" id="closeTotals">Закрыть</button></div>
@@ -429,7 +540,7 @@ body:has(#snapshotViewer[open]){overflow:hidden}
 <tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table></details>
 </dialog></section>
 </div>
-<dialog id="snapshotViewer" aria-labelledby="viewerTitle">
+<div id="snapshotViewer" tabindex="0" aria-labelledby="viewerTitle">
  <div class="shotHeader">
   <div class="shotHeading"><h2 id="viewerTitle">Снимок</h2><span id="shotCount"></span></div>
   <a id="snapshotLink" target="_blank" rel="noopener noreferrer">Оригинал ↗</a>
@@ -447,7 +558,7 @@ body:has(#snapshotViewer[open]){overflow:hidden}
   <div class="shotGroup"><button id="shotMinus" aria-label="Уменьшить">−</button><button id="shotScale" title="Вписать в окно">100%</button><button id="shotPlus" aria-label="Увеличить">+</button></div>
  </div>
  <div class="shotBottom"><div id="snapshotFacts" aria-live="polite"></div><button id="backToRow">К строке</button><a id="snapshotTransfer" href="#transfer" hidden>К отчёту</a></div>
-</dialog>
+</div>
 <section id="transfer" hidden><h2>В недельный отчёт</h2>
 <div class="weekTools"><label>Статик <input id="targetId" placeholder="#123456" autocomplete="off" inputmode="numeric"></label>
 <select id="targetWeek" aria-label="Неделя зачёта"></select>
@@ -1317,7 +1428,7 @@ async function previewTransfer(){
    if(seq!==transferring)return
   }
   const {id,player,items,changes,log}=transferPlan()
-  
+
   if(!items.length){info.textContent='Нет зачтённых снимков с датой в выбранном периоде.';return}
   const name=player?player[0]+' · #'+id:id?'Статик не найден в составе':'Введите статик сотрудника'
   const total=items.reduce((sum,x)=>sum+x.points,0)
@@ -1507,6 +1618,7 @@ function renderTotals(stats=scanBreakdown()){
 $('showTotals').onclick=()=>{renderTotals();$('scanTotals').showModal()}
 $('closeTotals').onclick=()=>$('scanTotals').close()
 function summary(){
+ syncGallery()
  $('showTotals').hidden=scanning||!files.length||done!==files.length
  const breakdown=scanBreakdown()
  if($('scanTotals').open)renderTotals(breakdown)
@@ -1568,6 +1680,7 @@ function fitShot(mode=shotMode,zoom=shotZoom,x=.5,y=.5){
  shotZoom=Math.max(1,Math.min(6,zoom))
  if(shotZoom===1)shotMode='all'
  for(const b of $('shotPresets').children)b.setAttribute('aria-pressed',String(shotMode===b.dataset.view))
+ for(const b of $('zoomSteps').querySelectorAll('button'))b.classList.toggle('active',+b.dataset.zoom===shotZoom)
  $('shotScale').textContent=Math.round(shotZoom*100)+'%'
  $('shotMinus').disabled=shotZoom<=1
  $('shotPlus').disabled=shotZoom>=6
@@ -1594,14 +1707,18 @@ function releaseSnapshot(){
  snapshotUrl=undefined
 }
 function shotNavigation(){
- const row=selectedSnapshot?.row
- if(!row)return
- $('shotCount').textContent=(row.sectionRowIndex+1)+' из '+files.length
- $('shotPrev').disabled=!row.previousElementSibling
- $('shotNext').disabled=!row.nextElementSibling
+ const i=galleryOrder.indexOf(selectedSnapshot)
+ $('shotCount').textContent=(i+1)+' из '+files.length
+ $('shotPrev').disabled=i<=0
+ $('shotNext').disabled=i>=galleryOrder.length-1
 }
 async function showSnapshot(f){
  if(!f)return
+ const table=results.classList.contains('tableMode')
+ switchView(false)
+ if(table)panel.scrollIntoView({block:'nearest'})
+ selectedSnapshot?.card?.classList.remove('current')
+ selectedSnapshot?.tile?.classList.remove('current')
  releaseSnapshot()
  const id=shotRequest
  selectedSnapshot?.row.classList.remove('selectedRow')
@@ -1610,42 +1727,40 @@ async function showSnapshot(f){
  $('snapshotLink').href=f.open
  $('snapshotStatus').textContent='Загрузка…'
  updateSnapshot(f);shotNavigation()
- if(!viewer.open){viewer.showModal();fitShot('all')}
+ markCurrent(f);editShot(f);fitShot()
  try{
   const blob=await loadPicture(f)
-  if(id!==shotRequest||!viewer.open)return
+  if(id!==shotRequest||!selectedSnapshot)return
   snapshotUrl=URL.createObjectURL(blob)
   shotImg.src=snapshotUrl
   await shotImg.decode()
-  if(id!==shotRequest||!viewer.open)return
+  if(id!==shotRequest||!selectedSnapshot)return
   shotImg.hidden=false;fitShot();$('snapshotStatus').textContent=''
  }catch{
   if(id===shotRequest)$('snapshotStatus').textContent='Не удалось загрузить снимок. Откройте оригинал.'
  }
 }
 function closeSnapshot(){
- if(viewer.open)viewer.close()
+ $('editCard').replaceChildren();$('snapshotFacts').replaceChildren();$('film').replaceChildren()
+ $('snapshotStatus').textContent='Выберите снимок'
+ for(const b of buckets)b.group.replaceChildren(b.group.firstChild)
+ galleryOrder=[]
+ fitShot('all')
  viewer.classList.remove('expanded');$('expandSnapshot').setAttribute('aria-pressed','false')
  selectedSnapshot?.row.classList.remove('selectedRow')
  selectedSnapshot=undefined;releaseSnapshot()
 }
 function stepShot(delta){
- const row=selectedSnapshot?.row
- if(row)showSnapshot((delta<0?row.previousElementSibling:row.nextElementSibling)?.shotFile)
+ showSnapshot(galleryOrder[galleryOrder.indexOf(selectedSnapshot)+delta])
 }
 $('shotPrev').onclick=()=>stepShot(-1)
 $('shotNext').onclick=()=>stepShot(1)
-$('closeViewer').onclick=closeSnapshot
-viewer.onclose=()=>{if(!viewer.open&&selectedSnapshot)closeSnapshot()}
-$('backToRow').onclick=()=>{
- const row=selectedSnapshot?.row
- closeSnapshot();row?.scrollIntoView({block:'center'});row?.querySelector('.rowLink')?.focus({preventScroll:true})
-}
 $('shotPresets').onclick=e=>{if(e.target.dataset.view)fitShot(e.target.dataset.view)}
 $('shotScale').onclick=()=>fitShot('all')
 $('shotPlus').onclick=()=>zoomShot(1.4)
 $('shotMinus').onclick=()=>zoomShot(1/1.4)
 viewer.onkeydown=e=>{
+ if(e.target.closest('input,select,textarea'))return
  if(e.altKey||e.ctrlKey||e.metaKey)return
  const fn={ArrowLeft:()=>stepShot(-1),ArrowRight:()=>stepShot(1),'+':()=>zoomShot(1.4),'=':()=>zoomShot(1.4),'-':()=>zoomShot(1/1.4),'0':()=>fitShot('all')}[e.key]
  if(fn){e.preventDefault();fn()}
@@ -1668,7 +1783,7 @@ viewport.onpointermove=e=>{
  viewport.scrollTop=shotDrag[3]+shotDrag[1]-e.clientY
 }
 viewport.onlostpointercapture=()=>{shotDrag=null;viewport.classList.remove('dragging')}
-new ResizeObserver(()=>{if(viewer.open)fitShot()}).observe(viewport)
+new ResizeObserver(()=>{if(selectedSnapshot)fitShot()}).observe(viewport)
 $('expandSnapshot').onclick=()=>{
  const expanded=viewer.classList.toggle('expanded')
  $('expandSnapshot').setAttribute('aria-pressed',String(expanded))
@@ -1701,12 +1816,16 @@ function positionRow(f){
  $('rows').insertBefore(f.row,next?.row??null)
 }
 function render(f){
+ renderRow(f)
+ if(selectedSnapshot===f)editShot(f)
+}
+function renderRow(f){
  positionRow(f)
  const r=f.row,d=resultFor(f);r.replaceChildren()
  const button=document.createElement('button')
  r.shotFile=f
  button.type='button';button.className='rowLink'
- button.setAttribute('aria-controls','snapshotViewer');button.setAttribute('aria-haspopup','dialog')
+ button.setAttribute('aria-controls','snapshotViewer')
  button.title='Открыть снимок '+f.num+' · '+f.name
  if(f.thumb){
   const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=f.thumb;button.append(img)
@@ -1800,12 +1919,177 @@ function render(f){
  const m=manual.has(f.key);input.value=manual.get(f.key)??d.points;reset.hidden=!m;input.className=m?'manual':''
  status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?(shiftCell.querySelector('select')&&d.period==='?'?'Выберите смену':'Проверить'):!d.points?'Исключено':editedRow(f)?'Зачтено вручную':d.action==='Отмена вызова'?'Отменён':'Зачтено'
  status.dataset.state=+input.value?'ok':!m&&!d.verified?'review':''
- if(selectedSnapshot===f)updateSnapshot(f)
+ if(selectedSnapshot===f){updateSnapshot(f);editShot(f)}
  }
  input.onchange=()=>{const x=input.valueAsNumber;if(Number.isSafeInteger(x)&&x>=0){if(x===d.points)manual.delete(f.key);else manual.set(f.key,x)}refresh();positionRow(f);summary()}
  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){refresh();input.blur()}}
  reset.onclick=()=>{manual.delete(f.key);refresh();positionRow(f);summary()};cell.append(input,reset);refresh()
 }
+const q=s=>document.querySelector(s)
+const icons={
+ calendar:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1',
+ link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ n:'M3 3h18v18H3z M4 17l5-5 4 4 3-3 5 5 M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+ ok:'M21 11a9 9 0 1 1-5-7M8 11l4 4 9-10',
+ review:'M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 4 7M3 14a9 9 0 0 0 17 3',
+ total:'M12 2l3 7 7 .5-5.5 5 1.7 7L12 18l-6.2 3.5 1.7-7-5.5-5L9 9z',
+ all:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
+ chat:'M3 4h18v14H9l-5 4v-4H3z',
+ notice:'M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'
+}
+function icon(key){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ svg.innerHTML='<path d="'+icons[key]+'"/>'
+ return svg
+}
+const results=q('.results'),panel=$('reviewPanel'),side=$('reviewList')
+$('checkTop').append(q('.resultStats'))
+$('linkLine').append($('run'),$('rules'))
+$('rules').prepend(icon('info'))
+$('linkBox').prepend(icon('link'))
+$('todayLabel').textContent=new Date().toLocaleDateString('ru-RU')
+$('periodToggle').prepend(icon('calendar'))
+$('periodToggle').onclick=()=>{$('datePanel').hidden=!$('datePanel').hidden}
+$('range').addEventListener('change',()=>{$('periodToggle').classList.toggle('filtered',!!($('fromDate').value||$('toDate').value))})
+$('clearRange').addEventListener('click',()=>$('periodToggle').classList.remove('filtered'))
+for(const id of ['n','ok','review','total'])$(id).parentNode.prepend(icon(id))
+$('progressTrack').append($('bar'))
+panel.append(viewer)
+viewer.prepend(q('.shotTools'))
+q('.shotTools').prepend($('zoomSteps'))
+for(const b of $('shotPresets').children)b.prepend(icon(b.dataset.view==='cam'?'calendar':b.dataset.view))
+q('.shotStage').after($('film'),$('editCard'))
+viewer.append(q('.shotHeader'))
+const buckets=['Изменены','Перепроверить','Зачтено','В очереди','Исключены'].map((name,i)=>{
+ const group=document.createElement('details'),head=document.createElement('summary'),label=document.createElement('span')
+ group.open=true;head.append(icon(['notice','review','ok','n','info'][i]),label);group.append(head);side.append(group)
+ return {name,group,label}
+})
+let galleryOrder=[],pendingFrame
+function syncGallery(){
+ cancelAnimationFrame(pendingFrame)
+ pendingFrame=requestAnimationFrame(drawGallery)
+}
+function drawGallery(){
+ const count=files.length,percent=count?Math.round(done/count*100):0
+ $('progressLabel').textContent=done+' из '+count+' ('+percent+'%)'
+ $('reviewGrid').hidden=!count
+ $('viewSwitch').hidden=!count
+ if(!count){galleryOrder=[];for(const b of buckets)b.group.replaceChildren(b.group.firstChild);$('film').replaceChildren();return}
+ const lists=buckets.map(()=>[])
+ for(const f of files){
+  const d=resultFor(f),score=d&&!d.outside?(manual.get(f.key)??d.points):0
+  const index=editedRow(f)?0:f.error?1:!d?3:score?2:d.outside||d.verified||manual.has(f.key)?4:1
+  lists[index].push(f)
+  const title=d?actionLabel(d):f.error?'Ошибка загрузки':'Загрузка…'
+  const state=[title,d?.clock,d?.period,score,f.thumb,f.error,index].join('|')
+  if(state===f.drawState)continue
+  f.drawState=state
+  if(!f.card){
+   f.card=document.createElement('button');f.tile=document.createElement('button')
+   f.card.onclick=f.tile.onclick=()=>showSnapshot(f)
+   $('film').append(f.tile)
+  }
+  const card=f.card
+  card.className='reviewRow '+(score?'passed':'checkAgain')
+  card.title=f.tile.title=f.num+' · '+f.name+' · '+(f.error||title)
+  f.tile.setAttribute('aria-label','Снимок '+f.num)
+  const img=document.createElement('img')
+  if(f.thumb)img.src=f.thumb
+  img.alt='';img.loading='lazy'
+  f.tile.replaceChildren(img.cloneNode())
+  const desc=document.createElement('span'),time=document.createElement('small'),points=document.createElement('b')
+  time.textContent=d?.clock||f.num;time.dataset.period=d?.period||''
+  desc.append(title==='?'?'Действие не определено':title,time)
+  points.textContent=score+' б.'
+  card.replaceChildren(icon(score?'ok':'review'),img,desc,points)
+ }
+ galleryOrder=lists.flat()
+ const film=$('film')
+ galleryOrder.forEach((f,i)=>{
+  if(film.children[i]!==f.tile)film.insertBefore(f.tile,film.children[i]||null)
+ })
+ buckets.forEach(({group,label,name},i)=>{
+  const list=lists[i];group.hidden=!list.length;label.textContent=name+' · '+list.length
+  list.forEach((f,j)=>{if(group.children[j+1]!==f.card)group.insertBefore(f.card,group.children[j+1]||null)})
+ })
+ if(!selectedSnapshot){
+  const first=galleryOrder.find(f=>f.result)
+  if(first&&!results.classList.contains('tableMode'))showSnapshot(first)
+ }else{
+  shotNavigation()
+  if(selectedSnapshot.card)markCurrent(selectedSnapshot,!scanning&&editedRow(selectedSnapshot))
+ }
+}
+function markCurrent(f,reveal=true){
+ if(!f.card)return
+ for(const el of [f.card,f.tile])el.classList.add('current')
+ if(!reveal)return
+ f.card.parentNode.open=true
+ for(const [el,box,axis,size,scroll] of [[f.card,side,'top','height','scrollTop'],[f.tile,$('film'),'left','width','scrollLeft']]){
+  const rect=el.getBoundingClientRect(),area=box.getBoundingClientRect(),delta=rect[axis]-area[axis]
+  if(delta<0||delta+rect[size]>area[size])box[scroll]+=delta+(rect[size]-area[size])/2
+ }
+}
+function editShot(f){
+ const box=$('editCard'),d=resultFor(f)
+ box.replaceChildren()
+ if(!d)return
+ function field(label,original){
+  if(!original)return
+  const wrap=document.createElement('div'),control=original.cloneNode(true)
+  control.value=original.value
+  control.onchange=()=>{
+   original.value=control.value;original.dispatchEvent(new Event('change'))
+   if(selectedSnapshot===f)editShot(f)
+  }
+  wrap.append(label,control)
+  const undo=original.parentElement.querySelector('button.reset:not([hidden])')
+  if(undo){const b=undo.cloneNode(true);b.onclick=()=>{undo.click();editShot(f)};wrap.append(b)}
+  box.append(wrap)
+ }
+ const find=s=>f.row.querySelector(s)
+ if(!d.outside)field('Действие',find('[data-field=action]'))
+ field('Дата',find('.gameDate'))
+ field('Смена',find('[data-field=shift]'))
+ if(!d.outside)field('Баллы',find('input[type=number]'))
+ const status=document.createElement('select')
+ status.setAttribute('aria-label','Статус снимка')
+ status.className='scoreState'
+ const value=d.outside?0:manual.get(f.key)??d.points
+ status.dataset.ok=!!value
+ status.add(new Option(value?'✓ Зачтено':d.outside?'Вне периода':manual.has(f.key)||d.verified?'Исключено':'Перепроверить',''))
+ if(!d.outside){
+  if(value||!manual.has(f.key))status.add(new Option('Исключить','exclude'))
+  if(manual.has(f.key))status.add(new Option('Вернуть расчёт','reset'))
+ }
+ status.disabled=status.options.length===1
+ status.onchange=()=>{
+  if(!status.value)return
+  if(status.value==='exclude')manual.set(f.key,0)
+  else manual.delete(f.key)
+  render(f);summary()
+ }
+ const wrap=document.createElement('div')
+ wrap.append('Статус',status);box.append(wrap)
+}
+$('zoomSteps').onclick=e=>{if(e.target.dataset.zoom)fitShot('manual',Number(e.target.dataset.zoom))}
+function switchView(table){
+ results.classList.toggle('tableMode',table)
+ $('viewSwitch').textContent=table?'Галерея':'Таблица'
+ if(!table)syncGallery()
+}
+$('viewSwitch').onclick=()=>switchView(!results.classList.contains('tableMode'))
+document.addEventListener('keydown',e=>{
+ if(!selectedSnapshot||$('checks').hidden||results.classList.contains('tableMode')||e.target.closest('input,select,textarea,dialog:modal'))return
+ if(e.key==='Escape')viewer.classList.remove('expanded')
+ if(!viewer.contains(e.target))viewer.onkeydown(e)
+})
+
+
+$('setPeriod').onclick=()=>$('periodToggle').click()
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
 let albums=[],scanning=false
 function inputLinks(text){
@@ -1951,6 +2235,7 @@ $('run').onclick=async e=>{
  const links=inputLinks($('links').value)
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(scanning)return
+ switchView(false)
  if(e.shiftKey){cache.clear();recentImages.clear();recentBytes=0}
  for(const [key,value] of cache)if(value.until<=Date.now())cache.delete(key)
  for(const box of $('scanTotals').querySelectorAll('input:checked'))box.checked=false
