@@ -1110,6 +1110,10 @@ async function analyze(f){
    }
    data=locateHud(p,w,h,data)
   }
+  if(bmp.width===1360&&bmp.height===768){
+   const action=compactAction(screen,data.action)
+   if(action!==data.action)data={...data,action,points:data.camera&&data.date?Points(action,data.period):0}
+  }
   if(data.action==="ПМП")data.hospital=hospitalMap(screen)
  }finally{bmp.close();canvas.width=0}
  cache.set(f.key,{until:Date.now()+300000,data});return data
