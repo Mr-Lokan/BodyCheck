@@ -142,7 +142,7 @@ header{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--
 .development{display:block;height:auto;max-width:none;padding:5px 16px;text-align:center;background:#fff1cb;color:#63470b;font-size:14px;font-weight:650}
 .signOut{margin:0}
 .signOut[hidden]{display:none}
-button,.snapshotActions a:last-child{background:var(--accent);border-radius:8px;padding:9px 15px}
+button{background:var(--accent);border-radius:8px;padding:9px 15px}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:disabled{cursor:default}
 .subtle,header button,#weekly .subtle{background:var(--surface);color:var(--accent);border:1px solid var(--line)}
@@ -158,7 +158,6 @@ td,th,#weekly td,#weekly th{border-color:var(--line)}
 th,#weekly th{background:var(--soft);color:var(--muted)}
 .sortable [aria-sort] button{color:var(--accent);font-weight:700}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-bottom:20px}
-.workspace:has(aside:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(260px,30%)}
 .workspace>section{min-width:0}
 .checkForm{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:14px 24px;margin-bottom:20px}
 .checkForm textarea{margin:7px 0;min-height:104px}
@@ -189,11 +188,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 .rowLink{padding:0;color:var(--accent);background:transparent;font-weight:650;text-align:left}
 .rowLink:hover{text-decoration:underline;filter:none}
 .resultScroll .selectedRow td,#team .selectedRow td{background:var(--active)}
-#snapshotImage{width:100%;height:auto;max-height:300px;object-fit:contain;background:var(--soft);border-radius:8px}
 #snapshotStatus:empty,#positionMessage:empty,#assignmentMessage:empty,#dbMessage:empty,#positionError:empty{display:none}
-.snapshotActions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}
-.snapshotActions a{color:var(--accent)}
-.snapshotActions a:last-child{color:#fff;text-decoration:none}
 #transfer{border-left:1px solid var(--line);scroll-margin-top:16px}
 #transfer #writeReport{background:var(--accent)}
 #team .teamScroll{border:1px solid var(--line);border-radius:8px}
@@ -220,10 +215,6 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 #staffWeekFlags label{display:flex;align-items:center;gap:8px}
 #team #staffWeekFlags input{flex:none;width:17px;height:17px;min-width:0;accent-color:var(--accent)}
 #staffWeekStatus:empty,#excelStatus:empty{display:none}
-#snapshotViewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border:0;border-radius:0;background:#101b18;color:white}
-#snapshotViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px}
-#snapshotViewer img{width:100%;height:100%;object-fit:contain}
-#snapshotImage{cursor:zoom-in}
 #weekly>.wtitle{margin-top:28px}
 #weekNavigation{margin-bottom:16px}
 .weekStats{border-radius:10px;border-color:var(--line)}
@@ -238,8 +229,6 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 .wfoot{background:var(--soft);color:var(--muted)}
 #weekSave{font-weight:650;color:var(--accent)}
 @media(max-width:1000px){
- .workspace:has(aside:not([hidden])){grid-template-columns:minmax(0,1fr)}
- .workspace aside{grid-row:1}
 }
 @media(max-width:760px){
  .topbar{gap:8px 12px}
@@ -293,6 +282,55 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 #albumRows a{color:var(--accent)}
 #albumRows .batchProblem{background:#fff4e4;color:#8a4108}
 #retryMissing{margin-top:8px}
+#rows .rowLink{display:grid;grid-template-columns:80px minmax(66px,114px);gap:2px 9px;align-items:center;font-size:13px;line-height:1.3}
+#rows .rowLink img{width:80px;height:46px;object-fit:cover;grid-row:1/3;border-radius:6px;background:var(--soft)}
+#rows .rowLink .shotName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rows .rowLink:hover img{outline:2px solid var(--accent)}
+#rows .rowLink::after{grid-column:2}
+#snapshotViewer{margin:auto;width:96vw;max-width:1680px;height:94dvh;max-height:100dvh;padding:0;border:1px solid #344456;border-radius:16px;background:#13202e;color:#eef5fb;overflow:hidden;color-scheme:dark}
+#snapshotViewer::backdrop{background:#07121dda;backdrop-filter:blur(4px)}
+#snapshotViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0}
+#snapshotViewer.expanded{width:100vw;height:100dvh;border:0;border-radius:0;max-width:none}
+body:has(#snapshotViewer[open]){overflow:hidden}
+.shotHeader,.shotBottom,.shotTools,.shotHeading,.shotGroup,#snapshotFacts{display:flex;align-items:center;gap:10px;min-width:0}
+.shotHeader,.shotBottom,.shotTools{padding:10px 16px}
+.shotHeader h2{margin:0;font-size:18px;color:inherit}
+.shotHeading{margin-right:auto}
+#shotCount{font-size:13px;color:#b7c9d9}
+#snapshotViewer a{color:#9ee5d5;font-size:14px;white-space:nowrap;text-decoration:none}
+#snapshotViewer button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:36px;padding:6px 12px;border:1px solid transparent;background:#26394b;color:#eef5fb;font-size:14px;font-weight:600}
+#snapshotViewer button[hidden]{display:none}
+#snapshotViewer button:hover:not(:disabled){background:#3c5166}
+#snapshotViewer button[aria-pressed=true]{color:#9ff0d9;background:#164c48;border-color:#2e7166}
+#snapshotViewer button:disabled{opacity:.34}
+#snapshotViewer :is(#closeViewer,#expandSnapshot,#shotPlus,#shotMinus){font-size:22px;width:36px;line-height:1}
+.shotStage{position:relative;min-height:0;min-width:0;background:#060c13}
+#shotViewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;touch-action:pan-x pan-y}
+#snapshotViewer #viewerImage{margin:auto;max-width:none;max-height:none;flex:none;cursor:zoom-in;user-select:none}
+#shotViewport.enlarged #viewerImage{cursor:grab}
+#shotViewport.dragging #viewerImage{cursor:grabbing}
+#snapshotViewer .shotStage button{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:54px;font-size:32px;border-radius:12px;background:#142133bf;border:1px solid #ffffff30}
+#shotPrev{left:9px}#shotNext{right:9px}
+#snapshotStatus:empty{display:none}
+#snapshotStatus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;background:#101d2ede;border-radius:10px;padding:10px;pointer-events:none}
+.shotTools{justify-content:center;gap:18px;flex-wrap:wrap;background:#0d1824}
+.shotGroup{gap:4px}
+#shotScale{min-width:64px;font-variant-numeric:tabular-nums}
+.shotBottom{flex-wrap:wrap}
+#snapshotFacts{flex:1;flex-wrap:wrap;gap:6px;font-size:14px}
+#snapshotFacts span{padding:4px 9px;background:#223447;border-radius:6px}
+#snapshotFacts span:first-child{color:#93edd3;font-weight:700}
+#snapshotFacts span.warn{color:#ffd297;background:#513921}
+@media(max-width:740px),(max-height:510px){
+ #snapshotViewer{width:100vw;height:100dvh;border:0;border-radius:0}
+ .shotHeader,.shotBottom,.shotTools{padding:6px 8px;gap:6px}
+ .shotHeading{gap:4px;flex-wrap:wrap}.shotHeader h2{font-size:15px}
+ #snapshotViewer button{padding:5px 7px;font-size:12px;min-height:32px}
+ #snapshotViewer .shotStage button{width:30px;height:40px}
+ #snapshotFacts{font-size:12px;gap:3px}#snapshotFacts span{padding:2px 5px}
+ #shotPrev{left:2px}#shotNext{right:2px}
+}
+
 </style>
 <header><div class="development">В разработке</div><div class="topbar">
 <a class="brand" href="#checks">BodyChek СМП</a>
@@ -390,11 +428,26 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 <thead><tr><th>Действие</th><th class="byShift">День</th><th class="byShift">Обед</th><th class="byShift">Ночь</th><th>Всего</th><th>Баллы</th></tr></thead>
 <tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table></details>
 </dialog></section>
-<aside id="snapshotDetails" hidden aria-labelledby="snapshotTitle"><div class="flex"><h2 id="snapshotTitle" tabindex="-1">Снимок</h2><button id="closeSnapshot" class="subtle" aria-label="Закрыть снимок">×</button></div>
-<p id="snapshotStatus" role="status"></p><img id="snapshotImage" alt="Выбранный снимок" hidden>
-<p class="note" id="snapshotFacts"></p>
-<div class="snapshotActions"><button id="expandSnapshot" class="subtle" disabled>На весь экран</button><a id="snapshotLink" target="_blank" rel="noopener noreferrer">Открыть оригинал</a><a id="snapshotTransfer" href="#transfer" hidden>К переносу в отчёт</a></div></aside></div>
-<dialog id="snapshotViewer" aria-labelledby="viewerTitle"><div class="flex"><h2 id="viewerTitle">Снимок</h2><button id="closeViewer" autofocus>Закрыть</button></div><img id="viewerImage" alt="Снимок в полном размере"></dialog>
+</div>
+<dialog id="snapshotViewer" aria-labelledby="viewerTitle">
+ <div class="shotHeader">
+  <div class="shotHeading"><h2 id="viewerTitle">Снимок</h2><span id="shotCount"></span></div>
+  <a id="snapshotLink" target="_blank" rel="noopener noreferrer">Оригинал ↗</a>
+  <button id="expandSnapshot" title="На всё окно" aria-label="На всё окно">⛶</button>
+  <button id="closeViewer" autofocus aria-label="Закрыть просмотр">×</button>
+ </div>
+ <div class="shotStage">
+  <div id="shotViewport" tabindex="0" aria-label="Снимок. Стрелки переключают кадры, плюс и минус меняют масштаб"><img id="viewerImage" draggable="false" alt="Выбранный снимок" hidden></div>
+  <div id="snapshotStatus" role="status"></div>
+  <button id="shotPrev" aria-label="Предыдущий снимок" title="Предыдущий (←)">‹</button>
+  <button id="shotNext" aria-label="Следующий снимок" title="Следующий (→)">›</button>
+ </div>
+ <div class="shotTools">
+  <div class="shotGroup" id="shotPresets"><button data-view="all">Весь кадр</button><button data-view="chat">Чат</button><button data-view="cam">Камера и дата</button><button data-view="notice">Плашка</button></div>
+  <div class="shotGroup"><button id="shotMinus" aria-label="Уменьшить">−</button><button id="shotScale" title="Вписать в окно">100%</button><button id="shotPlus" aria-label="Увеличить">+</button></div>
+ </div>
+ <div class="shotBottom"><div id="snapshotFacts" aria-live="polite"></div><button id="backToRow">К строке</button><a id="snapshotTransfer" href="#transfer" hidden>К отчёту</a></div>
+</dialog>
 <section id="transfer" hidden><h2>В недельный отчёт</h2>
 <div class="weekTools"><label>Статик <input id="targetId" placeholder="#123456" autocomplete="off" inputmode="numeric"></label>
 <select id="targetWeek" aria-label="Неделя зачёта"></select>
@@ -1115,15 +1168,12 @@ function reduceHud(bmp){
 }
 async function analyze(f){
  const hit=cache.get(f.key)
- if(hit&&hit.until>Date.now())return hit.data
- let bmp
- if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
-  try{
-   const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
-   if(response.ok)bmp=await createImageBitmap(await response.blob())
-  }catch{}
+ if(hit&&hit.until>Date.now()){f.thumb=hit.thumb;return hit.data}
+ let blob=await loadPicture(f),bmp
+ try{bmp=await createImageBitmap(blob)}catch{
+  blob=await api('image',f.image);bmp=await createImageBitmap(blob)
  }
- if(!bmp)bmp=await createImageBitmap(await api('image',f.image))
+ keepPicture(f,blob,bmp)
  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080
  const ctx=canvas.getContext('2d',{willReadFrequently:true});const windowed=bmp.width===1920&&bmp.height===1061
  const smallHud=bmp.width>=1598&&bmp.width<=1600&&bmp.height>=899&&bmp.height<=900
@@ -1154,7 +1204,7 @@ async function analyze(f){
    data=locateHud(frame,1920,1080,{camera:false,clock:'?',date:'',action:'?'},true)
    if(data?.points){
     if(data.action==='ПМП')data.hospital=hospitalMap(frame)
-    cache.set(f.key,{until:Date.now()+300000,data})
+    cache.set(f.key,{until:Date.now()+300000,data,thumb:f.thumb})
     return data
    }
   }
@@ -1180,7 +1230,7 @@ async function analyze(f){
   }
   if(data.action==="ПМП")data.hospital=hospitalMap(screen)
  }finally{bmp.close();canvas.width=0}
- cache.set(f.key,{until:Date.now()+300000,data});return data
+ cache.set(f.key,{until:Date.now()+300000,data,thumb:f.thumb});return data
 }
 let files=[],done=0
 const workColumn={'ПМП':10,'Таблетки':11,'Вакцинация':12,'Лечение':12,'ОМС':13,'ДМС':13}
@@ -1454,90 +1504,168 @@ function summary(){
  const stats=[...groups].filter(([,v])=>v[3]).map(([k,v])=>k+' · '+v[3]+(k==='ПМП'&&hospitals?' (из них возможных в больнице — '+hospitals+')':'')).join('     |     ')
  $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Дату, действие и баллы можно исправить в таблице. Изменённые строки остаются сверху.'
 }
-let selectedSnapshot,snapshotUrl
-function releaseSnapshot(){
- if($('snapshotViewer').open)$('snapshotViewer').close()
- if(snapshotUrl)URL.revokeObjectURL(snapshotUrl)
- snapshotUrl=undefined
- $('expandSnapshot').disabled=true
- $('snapshotImage').removeAttribute('src')
- $('snapshotImage').hidden=true
+let selectedSnapshot,snapshotUrl,shotRequest=0,shotMode='all',shotZoom=1,shotDrag
+const viewer=$('snapshotViewer'),viewport=$('shotViewport'),shotImg=$('viewerImage')
+const shotViews={all:[1,.5,.5],chat:[2.5,.16,.24],cam:[3.2,.135,.84],notice:[3,.5,.90]}
+const recentImages=new Map()
+let recentBytes=0
+async function loadPicture(f){
+ if(recentImages.has(f.key))return recentImages.get(f.key)
+ let blob
+ if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
+  try{
+   const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+   if(response.ok&&response.headers.get('content-type')?.startsWith('image/'))blob=await response.blob()
+  }catch{}
+ }
+ blob??=await api('image',f.image)
+ return blob
+}
+function keepPicture(f,blob,bmp){
+ const thumb=document.createElement('canvas')
+ thumb.width=176;thumb.height=Math.max(1,Math.min(240,Math.round(176*bmp.height/bmp.width)))
+ thumb.getContext('2d').drawImage(bmp,0,0,176,thumb.height)
+ f.thumb=thumb.toDataURL('image/jpeg',.75)
+ if(!blob||recentImages.has(f.key))return
+ recentImages.set(f.key,blob);recentBytes+=blob.size
+ while(recentBytes>32*1024*1024){
+  const key=recentImages.keys().next().value
+  recentBytes-=recentImages.get(key).size;recentImages.delete(key)
+ }
 }
 function updateSnapshot(f){
- const d=resultFor(f)
- const score=d?manual.get(f.key)??d.points:0
- $('snapshotFacts').textContent=d?[d.action,hospitalFlag(d)?'Возможно, в больнице':'',d.date?fmtDay(d.date):'',d.clock,d.period,score+' баллов'].filter(Boolean).join(' · '):f.error||''
+ const d=resultFor(f),facts=$('snapshotFacts')
+ facts.replaceChildren()
+ function tag(text,warn=false){
+  const el=document.createElement('span');el.textContent=text;if(warn)el.className='warn';facts.append(el)
+ }
+ if(!d){tag(f.error||'Проверка…',!!f.error);return}
+ const score=d.outside?0:manual.get(f.key)??d.points
+ tag(d.action==='?'?'Уточните действие':d.action,d.action==='?')
+ tag(d.camera?'Камера включена':'Проверьте камеру',!d.camera)
+ tag((d.date?fmtDay(d.date):'Нет даты')+' · '+d.clock,!d.date||!validTime(d.clock))
+ if(d.period!=='?')tag(d.period)
+ tag(d.outside?'Вне периода':score+' б.',!score)
+ if(hospitalFlag(d))tag('Возможно, в больнице',true)
+ if(editedRow(f))tag('Изменено')
+}
+function fitShot(mode=shotMode,zoom=shotZoom,x=.5,y=.5){
+ shotMode=mode
+ if(shotViews[mode])[zoom,x,y]=shotViews[mode]
+ shotZoom=Math.max(1,Math.min(6,zoom))
+ if(shotZoom===1)shotMode='all'
+ for(const b of $('shotPresets').children)b.setAttribute('aria-pressed',String(shotMode===b.dataset.view))
+ $('shotScale').textContent=Math.round(shotZoom*100)+'%'
+ $('shotMinus').disabled=shotZoom<=1
+ $('shotPlus').disabled=shotZoom>=6
+ viewport.classList.toggle('enlarged',shotZoom>1)
+ if(!shotImg.naturalWidth||shotImg.hidden)return
+ const scale=Math.min(viewport.offsetWidth/shotImg.naturalWidth,viewport.offsetHeight/shotImg.naturalHeight)*shotZoom
+ shotImg.style.width=Math.floor(scale*shotImg.naturalWidth)+'px'
+ shotImg.style.height=Math.floor(scale*shotImg.naturalHeight)+'px'
+ viewport.scrollLeft=shotImg.clientWidth*x-viewport.clientWidth/2
+ viewport.scrollTop=shotImg.clientHeight*y-viewport.clientHeight/2
+}
+function zoomShot(factor,event){
+ const rect=shotImg.getBoundingClientRect()
+ if(!rect.width)return
+ const box=viewport.getBoundingClientRect()
+ const x=((event?.clientX??box.left+box.width/2)-rect.left)/rect.width
+ const y=((event?.clientY??box.top+box.height/2)-rect.top)/rect.height
+ fitShot('manual',shotZoom*factor,x,y)
+}
+function releaseSnapshot(){
+ shotRequest++;shotDrag=null;viewport.classList.remove('dragging')
+ shotImg.hidden=true;shotImg.removeAttribute('src')
+ if(snapshotUrl)URL.revokeObjectURL(snapshotUrl)
+ snapshotUrl=undefined
+}
+function shotNavigation(){
+ const row=selectedSnapshot?.row
+ if(!row)return
+ $('shotCount').textContent=(row.sectionRowIndex+1)+' из '+files.length
+ $('shotPrev').disabled=!row.previousElementSibling
+ $('shotNext').disabled=!row.nextElementSibling
 }
 async function showSnapshot(f){
- if(selectedSnapshot===f)return
+ if(!f)return
  releaseSnapshot()
- selectedSnapshot=f
- $('snapshotDetails').hidden=false
- $('snapshotTitle').textContent='Снимок '+f.num
+ const id=shotRequest
+ selectedSnapshot?.row.classList.remove('selectedRow')
+ selectedSnapshot=f;f.row.classList.add('selectedRow')
+ $('viewerTitle').textContent='Снимок '+f.num
  $('snapshotLink').href=f.open
- $('snapshotStatus').textContent='Загрузка снимка…'
- $('snapshotTitle').focus()
- updateSnapshot(f)
- for(const file of files)file.row.classList.toggle('selectedRow',file===f)
- const image=$('snapshotImage')
+ $('snapshotStatus').textContent='Загрузка…'
+ updateSnapshot(f);shotNavigation()
+ if(!viewer.open){viewer.showModal();fitShot('all')}
  try{
-  let blob
-  if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')){
-   try{
-    const response=await fetch(f.image,{credentials:'omit',signal:AbortSignal.timeout(12000)})
-    if(response.ok&&response.headers.get('content-type')?.startsWith('image/'))blob=await response.blob()
-   }catch{}
-  }
-  blob??=await api('image',f.image)
-  if(selectedSnapshot!==f||$('snapshotDetails').hidden)return
+  const blob=await loadPicture(f)
+  if(id!==shotRequest||!viewer.open)return
   snapshotUrl=URL.createObjectURL(blob)
-  image.src=snapshotUrl
-  image.hidden=false
-  $('snapshotStatus').textContent=''
+  shotImg.src=snapshotUrl
+  await shotImg.decode()
+  if(id!==shotRequest||!viewer.open)return
+  shotImg.hidden=false;fitShot();$('snapshotStatus').textContent=''
  }catch{
-  if(selectedSnapshot===f)$('snapshotStatus').textContent='Предпросмотр недоступен. Откройте оригинал.'
+  if(id===shotRequest)$('snapshotStatus').textContent='Не удалось загрузить снимок. Откройте оригинал.'
  }
 }
 function closeSnapshot(){
- const trigger=selectedSnapshot?.row.querySelector('.rowLink')
- if(selectedSnapshot)selectedSnapshot.row.classList.remove('selectedRow')
- selectedSnapshot=undefined
- releaseSnapshot()
- $('snapshotDetails').hidden=true
- return trigger
+ if(viewer.open)viewer.close()
+ viewer.classList.remove('expanded');$('expandSnapshot').setAttribute('aria-pressed','false')
+ selectedSnapshot?.row.classList.remove('selectedRow')
+ selectedSnapshot=undefined;releaseSnapshot()
 }
-$('closeSnapshot').onclick=()=>closeSnapshot()?.focus()
-$('snapshotImage').onload=()=>$('expandSnapshot').disabled=false
-$('snapshotImage').onclick=$('expandSnapshot').onclick=()=>{
- if(!snapshotUrl||$('expandSnapshot').disabled)return
- const viewer=$('snapshotViewer')
- $('viewerTitle').textContent=$('snapshotTitle').textContent
- $('viewerImage').src=snapshotUrl
- viewer.showModal()
- if(viewer.requestFullscreen)viewer.requestFullscreen().catch(()=>{})
+function stepShot(delta){
+ const row=selectedSnapshot?.row
+ if(row)showSnapshot((delta<0?row.previousElementSibling:row.nextElementSibling)?.shotFile)
 }
-$('closeViewer').onclick=()=>$('snapshotViewer').close()
-$('snapshotViewer').addEventListener('close',()=>{
- $('viewerImage').removeAttribute('src')
- if(document.fullscreenElement===$('snapshotViewer'))document.exitFullscreen().catch(()=>{})
- if(!$('expandSnapshot').disabled)$('expandSnapshot').focus()
-})
-document.addEventListener('fullscreenchange',()=>{
- if(document.fullscreenElement===$('snapshotViewer'))$('snapshotViewer').dataset.fullscreen='yes'
- else if($('snapshotViewer').dataset.fullscreen){
-  delete $('snapshotViewer').dataset.fullscreen
-  if($('snapshotViewer').open)$('snapshotViewer').close()
- }
-})
-$('snapshotImage').onerror=()=>{
- releaseSnapshot()
- $('snapshotStatus').textContent='Предпросмотр недоступен. Откройте оригинал.'
+$('shotPrev').onclick=()=>stepShot(-1)
+$('shotNext').onclick=()=>stepShot(1)
+$('closeViewer').onclick=closeSnapshot
+viewer.onclose=()=>{if(!viewer.open&&selectedSnapshot)closeSnapshot()}
+$('backToRow').onclick=()=>{
+ const row=selectedSnapshot?.row
+ closeSnapshot();row?.scrollIntoView({block:'center'});row?.querySelector('.rowLink')?.focus({preventScroll:true})
+}
+$('shotPresets').onclick=e=>{if(e.target.dataset.view)fitShot(e.target.dataset.view)}
+$('shotScale').onclick=()=>fitShot('all')
+$('shotPlus').onclick=()=>zoomShot(1.4)
+$('shotMinus').onclick=()=>zoomShot(1/1.4)
+viewer.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ const fn={ArrowLeft:()=>stepShot(-1),ArrowRight:()=>stepShot(1),'+':()=>zoomShot(1.4),'=':()=>zoomShot(1.4),'-':()=>zoomShot(1/1.4),'0':()=>fitShot('all')}[e.key]
+ if(fn){e.preventDefault();fn()}
+}
+viewport.onwheel=e=>{
+ if(e.ctrlKey||!e.deltaY||shotImg.hidden)return
+ e.preventDefault();zoomShot(e.deltaY<0?1.2:1/1.2,e)
+}
+shotImg.onclick=e=>{if(shotZoom===1)zoomShot(2,e)}
+shotImg.ondblclick=()=>fitShot('all')
+viewport.onpointerdown=e=>{
+ if(shotZoom<=1||e.pointerType==='touch'||e.button!==0)return
+ viewport.setPointerCapture(e.pointerId)
+ shotDrag=[e.clientX,e.clientY,viewport.scrollLeft,viewport.scrollTop]
+ viewport.classList.add('dragging')
+}
+viewport.onpointermove=e=>{
+ if(!shotDrag)return
+ viewport.scrollLeft=shotDrag[2]+shotDrag[0]-e.clientX
+ viewport.scrollTop=shotDrag[3]+shotDrag[1]-e.clientY
+}
+viewport.onlostpointercapture=()=>{shotDrag=null;viewport.classList.remove('dragging')}
+new ResizeObserver(()=>{if(viewer.open)fitShot()}).observe(viewport)
+$('expandSnapshot').onclick=()=>{
+ const expanded=viewer.classList.toggle('expanded')
+ $('expandSnapshot').setAttribute('aria-pressed',String(expanded))
 }
 $('snapshotTransfer').onclick=e=>{
- e.preventDefault()
+ e.preventDefault();closeSnapshot()
  $('transfer').scrollIntoView({block:'nearest'})
  $('targetId').focus({preventScroll:true})
 }
+
 function rowPriority(f){
  if(editedRow(f))return 0
  if(f.error)return 1
@@ -1563,10 +1691,18 @@ function render(f){
  positionRow(f)
  const r=f.row,d=resultFor(f);r.replaceChildren()
  const button=document.createElement('button')
- button.type='button';button.className='rowLink';button.textContent=f.num+'  '+f.name
- button.setAttribute('aria-controls','snapshotDetails')
+ r.shotFile=f
+ button.type='button';button.className='rowLink'
+ button.setAttribute('aria-controls','snapshotViewer');button.setAttribute('aria-haspopup','dialog')
+ button.title='Открыть снимок '+f.num+' · '+f.name
+ if(f.thumb){
+  const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=f.thumb;button.append(img)
+ }
+ const name=document.createElement('span')
+ name.className='shotName';name.textContent=f.num+'  '+f.name;button.append(name)
  button.onclick=()=>showSnapshot(f)
  r.insertCell().append(button)
+ if(selectedSnapshot)shotNavigation()
  if(selectedSnapshot===f)updateSnapshot(f)
  if(!d){const c=r.insertCell();c.colSpan=7;c.textContent=f.error||'В очереди';return}
  r.className=selectedSnapshot===f?'selectedRow':''
@@ -1797,7 +1933,8 @@ $('run').onclick=async e=>{
  const links=inputLinks($('links').value)
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(scanning)return
- if(e.shiftKey)cache.clear()
+ if(e.shiftKey){cache.clear();recentImages.clear();recentBytes=0}
+ for(const [key,value] of cache)if(value.until<=Date.now())cache.delete(key)
  for(const box of $('scanTotals').querySelectorAll('input:checked'))box.checked=false
  $('customFeedback').value=''
  $('scanTotals').querySelector('details').open=false
