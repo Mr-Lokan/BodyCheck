@@ -177,6 +177,11 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 .resultScroll td,.resultScroll th{padding:10px 12px}
 .resultScroll td[data-state="ok"]{color:#166344;font-weight:650}
 .resultScroll td[data-state="review"]{color:#8c5207;font-weight:650}
+.resultScroll .gameDate{width:142px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.resultScroll .gameDate[data-missing]{border-color:#d39536;background:#fff6e5;color:#754510}
+.resultScroll .gameDate[data-corrected]{background:var(--active);border-color:#72b59c}
+.resultScroll tr[data-edited] td:first-child{box-shadow:inset 4px 0 #149676}
+.resultScroll tr[data-edited] .rowLink::after{content:"Изменено";display:block;color:#137455;font-size:12px}
 .resultScroll input{font-variant-numeric:tabular-nums}
 .resultScroll select{max-width:100%;padding:5px 7px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .resultScroll select[data-corrected]{background:var(--active);border-color:#9bc9b6}
@@ -355,7 +360,10 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 /*ENGINE*/
 /*REPORT_XLSX*/
 const $=id=>document.getElementById(id), manual=new Map,cache=new Map
-const actionCorrections=new Map()
+const actionCorrections=new Map(),dateCorrections=new Map(),shiftCorrections=new Map()
+function editedRow(f){
+ return [manual,actionCorrections,dateCorrections,shiftCorrections].some(map=>map.has(f.key))
+}
 const roster=[["Зав. Евгений Онегин", "5341", 11], ["З.З. Марат Варгенов", "85357", 10], ["З.З. Евгений Соколов", "118228", 10], ["З.З. Никита Уральский", "40485", 10], ["З.З. Валерия Белова", "36474", 10], ["Ксения Левакова", "8294", 9], ["Михаил Маршал", "133268", 9], ["Роман Чарский", "87280", 6], ["Александр Шишкин", "132062", 9], ["Ева Лисова", "128733", 6], ["Светлана Лютаева", "52502", 8], ["Алексей Пельменов", "127699", 9], ["Максим Ильин", "6626", 9], ["Василий Журкин", "10885", 9], ["Михаил Калашников", "11377", 9], ["Никита Жилин", "13486", 9], ["Алексей Ломов", "19649", 9], ["Михаил Мороз", "24311", 9], ["Максим Кадров", "64319", 9], ["Вячеслав Крышаев", "73330", 9], ["Игорь Наумов", "79885", 9], ["Костя Романов", "80922", 9], ["Данил Белый", "106196", 9], ["Олег Тиньков", "117293", 9], ["Ралан Миннеханов", "117962", 9], ["Дамир Сабиров", "119028", 9], ["Румата Жданович", "120803", 9], ["Таня Чай", "121084", 9], ["Павел Дуров", "121973", 9], ["Владислав Смирнов", "127755", 9], ["Павел Соколов", "128324", 9], ["Дмитрий Липаев", "3016", 8], ["Кирилл Фролов", "41604", 8], ["Анна Кондратьева", "121385", 8], ["Семён Семёнов", "125895", 8], ["Никита Маслин", "132233", 8], ["Сергей Громов", "19133", 8], ["Андрей Новиков", "24036", 7], ["Георгий Копов", "72292", 7], ["Максим Калинин", "120328", 7], ["Эдуард Суровый", "131146", 7], ["Алиса Максимова", "25235", 7], ["Макс Чекунец", "31768", 7], ["Михаил Волков", "47016", 6], ["Полина Саваева", "56571", 6], ["Александр Клепинин", "108265", 5], ["Александр Макеев", "129413", 5], ["Иван Петрович", "132828", 5], ["Ришат Хайруллин", "134137", 6], ["Аделина Султанова", "134382", 6], ["Диана Пукова", "136382", 6], ["Сергей Трифонов", "6519", 4], ["Иван Кузнецов", "113535", 6], ["Регина Солнцевская", "126682", 5], ["Олег Достовалов", "132835", 5], ["Виктор Пугач", "134480", 4], ["Клим Киреев", "136616", 6], ["Александр Грибоедов", "2045", 3], ["Михаил Лунаров", "3367", 4], ["Илья Спесивцев", "21558", 3], ["Эдуард Капталганов", "49137", 3], ["Кирилл Смирнов", "111111", 3], ["Василий Наливайко", "111339", 3], ["Сергей Первенцев", "123165", 4], ["Максим Первенцев", "128832", 4], ["Илья Первенцев", "130928", 4], ["Юрий Варфаламеев", "134323", 4], ["Вадим Волков", "135677", 3], ["Владимир Гаврилов", "136769", 3], ["Леха Хасанов", "137365", 3], ["Хати Первенцов", "133867", 3], ["Данил Соколов", "131658", 4], ["Роман Петров", "113719", 3], ["Александр Громов", "90512", 4], ["Инна Дубовская", "54171", 5], ["Елена Смирнова", "135519", 5], ["Денис Глухарев", "137562", 4], ["Влад Жуков", "136864", 3], ["Иван Черных", "5137", 3]]
 for(const rank of [...new Set(roster.map(r=>r[2]))].sort((a,b)=>b-a))$('rankFilter').add(new Option('Ранг '+rank,rank))
 const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
@@ -950,17 +958,18 @@ function applyRange(){
 }
 $('fromDate').onchange=$('toDate').onchange=applyRange
 $('clearRange').onclick=()=>{$('fromDate').value=$('toDate').value='';applyRange()}
-function priced(d,correction){
+function priced(d,correction,shift){
  const outside=!!(d.date&&((fromDate&&d.date<fromDate)||(toDate&&d.date>toDate)))
  const action=correction?.action??d.action
- const period=validTime(d.clock)?shiftFor(d.clock,hours):correction?.period||'?'
+ const period=validTime(d.clock)?shiftFor(d.clock,hours):shift||'?'
  const rate=rates[action+' / '+period]
- const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&validTime(d.clock))
+ const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&(validTime(d.clock)||!!shift))
  return {...d,action,period,verified,outside,points:verified&&!outside?rate:0}
 }
 function resultFor(f){
  const correction=actionCorrections.get(f.key)
- return f.result&&correction?priced(f.result,correction):f.result
+ if(!f.result||!editedRow(f))return f.result
+ return priced({...f.result,date:dateCorrections.get(f.key)||f.result.date},correction,shiftCorrections.get(f.key))
 }
 function mode(edit){
  $('rates').classList.toggle('editing',edit)
@@ -1124,7 +1133,7 @@ function importGroups(){
   if(!date||date<fromDate||(toDate&&date>toDate))continue
   const day=monday(date)
   if(!groups.has(day))groups.set(day,[])
-  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:manual.has(f.key)||actionCorrections.has(f.key)||!d.date})
+  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:editedRow(f)||!d.date})
  }
  return groups
 }
@@ -1161,7 +1170,7 @@ function transferPlan(){
  const items=batch.filter(x=>x.points||log.has(x.key))
  const changes=items.filter(item=>{
   const old=log.get(item.key)
-  return !old||old.points!==item.points||old.action!==item.action
+  return !old||old.points!==item.points||old.action!==item.action||old.date!==item.date||old.period!==item.period
  })
  return {id,player,day,items,key,data,row,log,changes}
 }
@@ -1184,6 +1193,8 @@ async function previewTransfer(){
   const total=items.reduce((sum,x)=>sum+x.points,0)
   const delta=changes.reduce((sum,x)=>sum+x.points-(log.get(x.key)?.points||0),0)
   info.textContent=name+' · Снимков за неделю: '+items.length+' из '+files.length+' · Баллы: '+total
+  const excluded=Number($('total').textContent)-total
+  if(excluded>0)info.textContent+=' · Вне выбранной недели или без даты — '+excluded+' б.'
   if(!player)return
   $('viewReport').hidden=false
   info.textContent+=changes.length?' · Изменение: '+(delta>=0?'+':'')+delta:' · Уже внесено'
@@ -1259,11 +1270,10 @@ function summary(){
  const v=manual.get(f.key)??d.points
  if(v){if(hospitalFlag(d))hospitals++;ok++;points+=v;counts.set(d.action,(counts.get(d.action)||0)+1)}else if(!manual.has(f.key)&&!d.verified)review++
  }
- prepareTransfer()
- $('total').textContent=points;$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
+ $('total').textContent=points;prepareTransfer();$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
  const stats=[...counts].map(([k,v])=>k+' · '+v+(k==='ПМП'&&hospitals?' (из них возможных в больнице — '+hospitals+')':'')).join('     |     ')
- $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Действие и баллы можно исправить в таблице.'
+ $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Дату, действие и баллы можно исправить в таблице. Изменённые строки остаются сверху.'
 }
 let selectedSnapshot,snapshotUrl
 function releaseSnapshot(){
@@ -1343,18 +1353,20 @@ $('snapshotTransfer').onclick=e=>{
  $('targetId').focus({preventScroll:true})
 }
 function rowPriority(f){
- if(f.error)return 0
+ if(editedRow(f))return 0
+ if(f.error)return 1
  const d=resultFor(f)
- if(d&&!d.outside&&!d.verified&&!manual.has(f.key))return 1
- return 2
+ if(d&&!d.outside&&!d.verified&&!manual.has(f.key))return 2
+ return 3
 }
 function positionRow(f){
+ f.row.toggleAttribute("data-edited",editedRow(f))
  const priority=rowPriority(f)
- if(priority===(f.priority??2))return
+ if(priority===(f.priority??3))return
  f.priority=priority
- const groups=[null,null,null]
+ const groups=[null,null,null,null]
  for(const other of files){
-  const rank=other.priority??2
+  const rank=other.priority??3
   if(rank<priority||groups[rank])continue
   if(rank>priority||other.order>f.order)groups[rank]=other
  }
@@ -1376,7 +1388,29 @@ function render(f){
  const correction=actionCorrections.get(f.key)
  const actionCell=r.insertCell()
  const dateCell=r.insertCell()
- dateCell.textContent=d.date?fmtDay(d.date):'—'
+ const date=document.createElement('input')
+ date.type='date';date.className='gameDate';date.value=d.date||''
+ date.setAttribute('aria-label','Дата снимка '+f.num)
+ date.toggleAttribute('data-missing',!d.date)
+ date.toggleAttribute('data-corrected',dateCorrections.has(f.key))
+ date.title=f.result.date?'Распознано '+fmtDay(f.result.date):'Укажите игровую дату для зачёта'
+ function setDate(value){
+  if(value&&value!==f.result.date)dateCorrections.set(f.key,value)
+  else dateCorrections.delete(f.key)
+  render(f);summary()
+ }
+ date.onchange=()=>{
+  if(date.validity.valid&&(!date.value||date.valueAsDate.getUTCFullYear()>=1000))setDate(date.value)
+ }
+ date.onblur=()=>{if(!date.validity.valid||date.value&&date.valueAsDate.getUTCFullYear()<1000)date.value=d.date||''}
+ dateCell.append(date)
+ if(dateCorrections.has(f.key)){
+  const undo=document.createElement('button')
+  undo.type='button';undo.className='reset';undo.textContent='↺'
+  undo.title='Вернуть исходную дату';undo.setAttribute('aria-label',undo.title+' снимка '+f.num)
+  undo.onclick=()=>setDate('')
+  dateCell.append(undo)
+ }
  r.insertCell().textContent=d.clock
  const shiftCell=r.insertCell()
  shiftCell.textContent=d.period
@@ -1390,20 +1424,22 @@ function render(f){
   select.value=correction?.action||''
   select.toggleAttribute('data-corrected',!!correction)
   select.onchange=()=>{
-   if(select.value)actionCorrections.set(f.key,{action:select.value,period:correction?.period})
+   if(select.value)actionCorrections.set(f.key,{action:select.value})
    else actionCorrections.delete(f.key)
    render(f);summary();r.querySelector('[data-field="action"]').focus()
   }
   actionCell.append(select)
-  if(correction&&!validTime(d.clock)){
+  if(!validTime(d.clock)&&(correction||d.camera&&d.action!=='?')){
    const shift=document.createElement('select')
    shift.dataset.field='shift'
    shift.setAttribute('aria-label','Смена для снимка '+f.num)
    shift.add(new Option('Выбрать смену',''))
    for(const period of ['День','Обед','Ночь'])shift.add(new Option(period,period))
-   shift.value=correction.period||''
+   shift.value=shiftCorrections.get(f.key)||''
+   shift.toggleAttribute('data-corrected',!!shift.value)
    shift.onchange=()=>{
-    correction.period=shift.value
+    if(shift.value)shiftCorrections.set(f.key,shift.value)
+    else shiftCorrections.delete(f.key)
     render(f);summary();r.querySelector('[data-field="shift"]').focus()
    }
    shiftCell.replaceChildren(shift)
@@ -1422,7 +1458,7 @@ function render(f){
  reset.textContent='↺';reset.title='Вернуть расчёт ('+d.points+')';reset.className='reset'
  function refresh(){
  const m=manual.has(f.key);input.value=manual.get(f.key)??d.points;reset.hidden=!m;input.className=m?'manual':''
- status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?(correction?'Выберите смену':'Проверить'):!d.points?'Исключено':correction?'Зачтено вручную':d.action==='Отмена вызова'?'Отменён':'Зачтено'
+ status.textContent=m?(+input.value?'Вручную':'Исключено'):!d.verified?(shiftCell.querySelector('select')&&d.period==='?'?'Выберите смену':'Проверить'):!d.points?'Исключено':editedRow(f)?'Зачтено вручную':d.action==='Отмена вызова'?'Отменён':'Зачтено'
  status.dataset.state=+input.value?'ok':!m&&!d.verified?'review':''
  if(selectedSnapshot===f)updateSnapshot(f)
  }
