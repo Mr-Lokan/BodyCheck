@@ -311,7 +311,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 </form></dialog></div>
 <div id="checks"><h1>Проверка снимков</h1>
 <section class="checkForm"><div><label for="links"><b>Ссылки на папки и снимки</b></label>
-<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Fotora · Pixsafe</small></div>
+<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe</small></div>
 <div class="checkPeriod"><b>Период зачёта</b><div id="range">
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
@@ -1372,7 +1372,7 @@ $('run').onclick=async e=>{
  await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
  lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.source=links[j];f.order=files.length;f.row=$('rows').insertRow();files.push(f);render(f)}))
  $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
- await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
+ await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name)||f.key.startsWith("mail:"))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
  $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
  }finally{$('run').disabled=!!$('rangeError').textContent;$('links').disabled=false}
 }

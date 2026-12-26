@@ -3,13 +3,51 @@ const json=x=>Response.json(x,{headers:{"Cache-Control":"no-store","Access-Contr
 async function get(url){
  for(let j=0;j<6;j++){
   const u=new URL(url)
-  if(u.protocol!=="https:"||u.port||u.username||u.password||!(/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
+  const mail=(u.hostname==='cloud.mail.ru'&&u.pathname.startsWith('/public/'))||
+   (/^cloclo\d+\.cloud\.mail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/weblink/view/'))||
+   (/^cloclo\d+\.datacloudmail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/public/view/'))
+  if(u.protocol!=="https:"||u.port||u.username||u.password||!(mail||/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
   const r=await fetch(u.href,{redirect:'manual'})
   if(r.status>=300&&r.status<400&&r.headers.has('location')){url=new URL(r.headers.get('location'),u);continue}
   if(!r.ok)throw Error("Источник недоступен ("+r.status+"). Проверьте доступ по ссылке.")
   return r
  }
  throw Error("Слишком много перенаправлений")
+}
+function mailObject(html,key){
+ const match=new RegExp('"'+key+'"\\s*:\\s*\\{').exec(html)
+ if(!match)return null
+ const start=match.index+match[0].length-1
+ let quoted=false,depth=0
+ for(let i=start;i<html.length;i++){
+  const c=html[i]
+  if(quoted&&c==='\\'){i++;continue}
+  if(c==='"')quoted=!quoted
+  if(quoted)continue
+  if(c==='{')depth++
+  if(c==='}'&&--depth===0)return JSON.parse(html.slice(start,i+1))
+ }
+ return null
+}
+async function mailList(u,add){
+ const root=u.pathname.match(/^\/public\/([\w-]+\/[\w-]+)(?:\/|$)/)?.[1]
+ if(!root)throw Error('Вставьте публичную ссылку Облака Mail')
+ const html=await (await get('https://cloud.mail.ru'+u.pathname)).text()
+ const item=mailObject(html,'serverSideFolders')
+ const view=mailObject(html,'weblink_view')?.url
+ if(!item||!/^https:\/\/cloclo\d+\.cloud\.mail\.ru\/weblink\/view\/$/.test(view))
+  throw Error('Облако Mail не открыло снимки. Проверьте публичный доступ к ссылке.')
+ const entries=item.type==='file'?[item]:item.list||[]
+ for(const f of entries){
+  if(f.type!=='file'||!/[.](png|jpe?g|webp|avif)$/i.test(f.name))continue
+  if(f.weblink!==root&&!f.weblink?.startsWith(root+'/'))continue
+  const parts=f.weblink.split('/')
+  if(parts.some(part=>!part||part==='.'||part==='..'))continue
+  const path=parts.map(encodeURIComponent).join('/')
+  add('mail:'+f.weblink,f.name,'https://cloud.mail.ru/public/'+path,view+path)
+ }
+ if(item.count?.files>entries.filter(f=>f.type==='file').length)
+  throw Error('Облако Mail вернуло неполный список. Разделите папку на несколько ссылок.')
 }
 async function list(link){
  const u=new URL(link),h=u.hostname
@@ -38,6 +76,8 @@ async function list(link){
  else if(['fotora.ru','www.fotora.ru'].includes(h)&&u.pathname.startsWith('/uploaded')){
   const s=await (await get('https://fotora.ru/uploaded/?ID='+encodeURIComponent(u.searchParams.get('ID')))).text()
   for(const m of s.matchAll(/href=["'](https:\/\/s\.fotora\.ru\/[^"']+)["']/g))add(m[1],'Fotora',m[1],m[1])
+ }else if(h==='cloud.mail.ru'){
+  await mailList(u,add)
  }else if(['disk.yandex.ru','disk.yandex.com','disk.360.yandex.ru','yadi.sk'].includes(h)){
   let offset=0
   while(true){
@@ -48,7 +88,7 @@ async function list(link){
    if(!data._embedded||!items.length||offset>=data._embedded.total)break
   }
  }else if(h==='s.fotora.ru'||h.endsWith('.googleusercontent.com'))add(link,h,link,link)
- else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Fotora или Pixsafe")
+ else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Облака Mail, Fotora или Pixsafe")
  if(!result.length)throw Error("Нет доступных снимков. Проверьте права доступа.")
  return result
 }
