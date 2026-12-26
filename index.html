@@ -258,7 +258,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 }
 .hospitalFlag{display:block;width:fit-content;margin-top:4px;padding:3px 8px;border-radius:6px;background:#fff0cf;color:#804306;font-size:12px;font-weight:700}
 #showTotals{margin:12px 0 4px;width:100%}
-#scanTotals{width:min(94vw,710px);max-height:90dvh;padding:20px;color:var(--ink);overflow:auto}
+#scanTotals{width:min(94vw,960px);max-width:96vw;max-height:90dvh;padding:20px;color:var(--ink);overflow:auto}
 #scanTotals .flex{justify-content:space-between;align-items:center}
 #scanTotals h2{margin:0}
 #scanTotals table{width:100%;min-width:0;font-variant-numeric:tabular-nums}
@@ -269,6 +269,23 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 #scanTotals small{display:block;color:var(--muted);font-weight:400}
 #scanTotals .note{margin:12px 0}
 @media(max-width:560px){#scanTotals{padding:12px}#scanTotals :is(td,th){font-size:13px;padding:8px 3px}#scanTotals .byShift{display:none}#scanTotals h2{font-size:18px}}
+#scanTotals .reportGrid{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start}
+#scanTotals .reportDraft{position:sticky;top:0;min-width:0}
+#reportPreview{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;cursor:text;background:#222630;color:#f5f7fb;padding:18px;border-radius:12px;font:15px/1.6 "Segoe UI",sans-serif;margin:0;max-height:48dvh;overflow:auto;font-variant-numeric:tabular-nums}
+#copyReport{width:100%;margin-top:10px}
+#copyStatus{min-height:22px;font-size:14px;color:var(--accent);margin-top:4px}
+#scanTotals .feedbackTitle{font-weight:700;margin:0 0 6px;font-size:15px}
+#scanTotals .feedbackList{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:14px}
+#scanTotals .feedbackList label{display:flex;gap:7px;align-items:center;cursor:pointer;background:var(--soft);border:1px solid transparent;padding:7px;border-radius:7px;line-height:1.3;font-size:14px}
+#scanTotals .feedbackList input{width:16px;height:16px;flex:none;margin:0;accent-color:#09775e}
+#scanTotals .feedbackList label:has(:checked){background:#e1f6ec;border-color:#79c6aa;color:#135f48}
+#scanTotals #remarks label:has(:checked){background:#fff0ed;border-color:#f0a39a;color:#892e22}
+#scanTotals #remarks input{accent-color:#ba483a}
+#scanTotals #customFeedback{margin:5px 0 0;font-size:14px;padding:9px;min-height:64px}
+#scanTotals summary{cursor:pointer;font-weight:650;color:var(--accent);padding:10px 0}
+#scanTotals details{border-top:1px solid var(--line)}
+@media(max-width:800px){#scanTotals .reportGrid{grid-template-columns:1fr;gap:10px}#scanTotals .reportDraft{position:static}#reportPreview{font-size:14px;padding:12px}}
+@media(max-width:430px){#scanTotals .feedbackList{grid-template-columns:1fr}}
 </style>
 <header><div class="development">В разработке</div><div class="topbar">
 <a class="brand" href="#checks">BodyChek СМП</a>
@@ -344,10 +361,25 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 <dialog id="scanTotals" aria-labelledby="totalsHeading">
 <div class="flex"><h2 id="totalsHeading">Итоги проверки</h2><button type="button" class="subtle" id="closeTotals">Закрыть</button></div>
 <p class="note" id="totalsScope"></p>
+<div class="reportGrid">
+<div class="reportDraft">
+<pre id="reportPreview" tabindex="0" aria-label="Текст для копирования"></pre>
+<button type="button" id="copyReport">Скопировать отчёт</button>
+<div role="status" id="copyStatus"></div>
+</div>
+<div>
+<h3 class="feedbackTitle" id="praiseTitle">✅ Поощрения</h3>
+<div class="feedbackList" id="praise" role="group" aria-labelledby="praiseTitle"></div>
+<h3 class="feedbackTitle" id="remarksTitle">📝 Замечания</h3>
+<div class="feedbackList" id="remarks" role="group" aria-labelledby="remarksTitle"></div>
+<label class="feedbackTitle" for="customFeedback">Свой комментарий</label>
+<textarea id="customFeedback" rows="2" placeholder="Каждый пункт с новой строки"></textarea>
+</div></div>
+<p class="note" id="totalsNote"></p>
+<details><summary>Подробная таблица по сменам</summary>
 <table aria-label="Зачтённые действия по всем ссылкам">
 <thead><tr><th>Действие</th><th class="byShift">День</th><th class="byShift">Обед</th><th class="byShift">Ночь</th><th>Всего</th><th>Баллы</th></tr></thead>
-<tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table>
-<p class="note" id="totalsNote"></p>
+<tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table></details>
 </dialog></section>
 <aside id="snapshotDetails" hidden aria-labelledby="snapshotTitle"><div class="flex"><h2 id="snapshotTitle" tabindex="-1">Снимок</h2><button id="closeSnapshot" class="subtle" aria-label="Закрыть снимок">×</button></div>
 <p id="snapshotStatus" role="status"></p><img id="snapshotImage" alt="Выбранный снимок" hidden>
@@ -1311,7 +1343,69 @@ function scanBreakdown(){
  }
  return {groups,total,hospital,outside,pendingReview}
 }
+const reportOptions={
+ praise:[
+  ['📸 Скриншоты','📸 Скриншоты оформлены идеально.'],
+  ['🏆 Выше нормы','🏆 Норма перевыполнена!'],
+  ['🧮 Расчёт верен','🧮 Баллы посчитаны верно.'],
+  ['🔥 Активность','🔥 Высокая активность на неделе!'],
+  ['👍 Оформление','👍 Отчёт оформлен аккуратно.']
+ ],
+ remarks:[
+  ['📉 Мало баллов','📉 Не хватает баллов до нормы.'],
+  ['🎥 Бодикамера','🎥 Не видно включённой бодикамеры.'],
+  ['🕒 Дата и время','🕒 Не видны дата или время.'],
+  ['🖥️ Неполный экран','🖥️ Скриншоты сделаны не на весь экран.'],
+  ['🔗 Фотохостинг','🔗 Проверьте доступ к снимкам на фотохостинге.'],
+  ['🔢 Нет скобок','🔢 В отчёте пропущены скобки.'],
+  ['📁 Не та графа','📁 Содержимое не соответствует графе отчёта.'],
+  ['🏥 ПМП в больнице','🏥 Проверьте ПМП, оказанные в больнице.'],
+  ['🍽️ Обед не в «Доп»','🍽️ Обеденные действия нужно указать в разделе «Доп».'],
+  ['🧮 Ошибка в баллах','🧮 Проверьте расчёт баллов.'],
+  ['📅 Старая работа','📅 В отчёте есть работа за другой период.'],
+  ['✍️ Прочерки','✍️ Поставьте прочерки в пустых графах.']
+ ]
+}
+function reportText({groups,total},feedback){
+ const lines=['🚑 СМП · расчёт','']
+ const categories=[['ПМП','ПМП'],['Отменённые ПМП','Отмена вызова'],['Вакцинация / лечение','Вакцинация','Лечение'],['Таблетки','Таблетки'],['ОМС / ДМС','ОМС','ДМС']]
+ if(groups.has('Без действия'))categories.push(['Без действия','Без действия'])
+ for(const [label,...names] of categories){
+  const sum=i=>names.reduce((v,name)=>v+groups.get(name)[i],0)
+  lines.push(label+' — '+sum(3)+' шт. · '+sum(4)+' б.')
+ }
+ lines.push('','🏅 ИТОГО: '+total[4]+' б.')
+ for(const [title,items] of feedback)if(items.length)lines.push('',title,...items.map(t=>'• '+t))
+ return lines.join('\n')
+}
+function updateReport(stats=scanBreakdown()){
+ const chosen=id=>Array.from($(id).querySelectorAll('input:checked'),box=>box.value)
+ const custom=$('customFeedback').value.split(/\r?\n/).map(t=>t.trim()).filter(Boolean)
+ $('reportPreview').textContent=reportText(stats,[['✅ Поощрения',chosen('praise')],['📝 Замечания',chosen('remarks')],['💬 Комментарий',custom]])
+ $('copyStatus').textContent=''
+}
+for(const [id,options] of Object.entries(reportOptions)){
+ for(const [short,text] of options){
+  const label=document.createElement('label'),box=document.createElement('input')
+  box.type='checkbox';box.value=text;label.title=text
+  label.append(box,short);$(id).append(label)
+ }
+ $(id).onchange=()=>updateReport()
+}
+$('customFeedback').oninput=()=>updateReport()
+$('copyReport').onclick=async()=>{
+ const preview=$('reportPreview')
+ try{
+  await navigator.clipboard.writeText(preview.textContent)
+  $('copyStatus').textContent='Отчёт скопирован'
+ }catch{
+  const selection=window.getSelection()
+  preview.focus();selection.selectAllChildren(preview)
+  $('copyStatus').textContent='Текст выделен. Скопируйте его вручную.'
+ }
+}
 function renderTotals(stats=scanBreakdown()){
+ updateReport(stats)
  const {groups,total,hospital,outside,pendingReview}=stats
  const body=$('totalsBody'),foot=$('totalsSum')
  body.replaceChildren();foot.replaceChildren()
@@ -1546,6 +1640,9 @@ $('run').onclick=async e=>{
  const links=[...new Set(($('links').value.replace(/(https?)\\:/gi,'$1:').replace(/\\(?=\s|$|https?:)/gi,' ').match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(e.shiftKey)cache.clear()
+ for(const box of $('scanTotals').querySelectorAll('input:checked'))box.checked=false
+ $('customFeedback').value=''
+ $('scanTotals').querySelector('details').open=false
  closeSnapshot()
  $('targetId').value='';$('unknownDate').value=''
  $('run').disabled=true;$('links').disabled=true;$('alerts').textContent='';$('rows').replaceChildren();files=[];done=0;summary()
