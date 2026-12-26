@@ -1054,7 +1054,7 @@ $('rateForm').onsubmit=e=>{
 async function api(path,url){
  let error
  for(let j=0;j<2;j++)try{
- let r=await fetch(backend+'/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({url}),signal:AbortSignal.timeout(path==='list'?90000:url.startsWith('https://s.fotora.ru/')?15000:45000)})
+ let r=await fetch(backend+'/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({url}),signal:AbortSignal.timeout(path==='list'?90000:45000)})
  if(!r.ok)throw Error('Ошибка загрузки '+r.status)
  if(r.headers.get('content-type')?.includes('json')){let d=await r.json();if(d.error)throw Error(d.error);return d}
  if(path==='image')return await r.blob()
@@ -1471,7 +1471,14 @@ async function showSnapshot(f){
  for(const file of files)file.row.classList.toggle('selectedRow',file===f)
  const image=$('snapshotImage')
  try{
-  const blob=await api('image',f.image)
+  let blob
+  if(f.image.startsWith('https://s.fotora.ru/')){
+   try{
+    const response=await fetch(f.image,{credentials:'omit',signal:AbortSignal.timeout(12000)})
+    if(response.ok&&response.headers.get('content-type')?.startsWith('image/'))blob=await response.blob()
+   }catch{}
+  }
+  blob??=await api('image',f.image)
   if(selectedSnapshot!==f||$('snapshotDetails').hidden)return
   snapshotUrl=URL.createObjectURL(blob)
   image.src=snapshotUrl

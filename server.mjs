@@ -249,12 +249,12 @@ async function fotoraRelay(path,url){
  if(!album&&!(path==='/image'&&image.test(url)))return null
  if(album){
   const id=new URL(url).searchParams.get('ID')
-  if(!id||! /^[\w-]{1,100}$/.test(id))return null
+  if(!id||!/^[\w-]{1,100}$/.test(id))return null
   url='https://fotora.ru/uploaded/?ID='+id
  }
  const r=await fetch('https://bodycheck-lokan.transparenttoast1024.chatgpt.site'+path,{
   method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({url}),
-  redirect:'error',signal:AbortSignal.timeout(12000)
+  redirect:'error',signal:AbortSignal.timeout(album?18000:30000)
  })
  if(!r.ok)return null
  if(!album)return r.headers.get('content-type')?.startsWith('application/octet-stream')?r:null
