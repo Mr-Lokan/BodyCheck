@@ -391,7 +391,7 @@ body:has(#snapshotViewer[open]){overflow:hidden}
 </form></dialog></div>
 <div id="checks"><h1>Проверка снимков</h1>
 <section class="checkForm"><div><label for="links"><b>Ссылки на папки и снимки</b></label>
-<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe · Files.fm</small></div>
+<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe · Files.fm · Imgur</small></div>
 <div class="checkPeriod"><b>Период зачёта</b><div id="range">
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
@@ -1117,7 +1117,15 @@ $('rateForm').onsubmit=e=>{
  summary();$('rates').close()
  $('msg').textContent=saved?'Расписание и тарифы сохранены.'+(done?' Баллы пересчитаны.':''):'Тарифы применены до перезагрузки. Браузер запретил сохранение.'
 }
+/*IMGUR*/
 async function api(path,url,attempts=2){
+ if(path==='list'&&/^https?:\/\/(?:(?:www|m|i)\.)?imgur\.com\//i.test(url)){
+  const photos=[]
+  try{
+   await imgurList(new URL(url),(key,name,open,image)=>photos.push({key,name,open,image}))
+   if(photos.length)return photos
+  }catch{/* Retry via the server when direct access is unavailable. */}
+ }
  let error
  for(let j=0;j<attempts;j++)try{
  if(j)await new Promise(resolve=>setTimeout(resolve,500+Math.random()*500))
@@ -1517,7 +1525,7 @@ let recentBytes=0
 async function loadPicture(f){
  if(recentImages.has(f.key))return recentImages.get(f.key)
  let blob
- if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
+ if(f.key.startsWith('imgur:')||f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
   try{
    const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
    if(response.ok&&response.headers.get('content-type')?.startsWith('image/'))blob=await response.blob()
@@ -1903,7 +1911,7 @@ async function scanBatch(){
   for(const a of albums)a.failed=0
   displayAlbums();summary()
   let lastUpdate=0
-  const parallel=queue.some(({f})=>f.key.startsWith('mail:')||f.key.startsWith('fm:')||f.name==='Fotora'||f.name==='Pixsafe')?5:8
+  const parallel=queue.some(({f})=>f.key.startsWith('mail:')||f.key.startsWith('imgur:')||f.key.startsWith('fm:')||f.name==='Fotora'||f.name==='Pixsafe')?5:8
   for(let pass=0;queue.length&&pass<2;pass++){
    if(pass){
     $('msg').textContent='Повторная загрузка снимков · '+queue.length

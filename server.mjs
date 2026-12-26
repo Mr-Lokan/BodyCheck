@@ -23,13 +23,36 @@ async function filesFmList(u,add){
   add('fm:'+hash,names[i]||'Files.fm','https://ru.files.fm/f/'+hash,image)
  }
 }
+const imgurFile=/^https:\/\/i\.imgur\.com\/[a-zA-Z0-9]{5,12}\.(?:png|jpe?g|webp|gif)$/i
+async function imgurList(u,add){
+ const path=u.pathname.replace(/\/$/,'')
+ const album=path.match(/^\/(?:a|gallery)\/(?:[\w-]+-)?([a-zA-Z0-9]{5,12})$/)
+ const single=path.match(/^\/([a-zA-Z0-9]{5,12})(\.(?:png|jpe?g|webp|gif))?$/i)
+ const seen=new Set()
+ function photo(id,ext){
+  const image='https://i.imgur.com/'+id+ext
+  if(!imgurFile.test(image)||seen.has(id))return
+  seen.add(id)
+  add('imgur:'+id,'Imgur',image,image)
+ }
+ if(single)return photo(single[1],single[2]||'.jpg')
+ if(!album)throw Error('Вставьте ссылку Imgur на альбом или снимок.')
+ const response=await fetch('https://imgur.com/a/'+album[1]+'/embed?pub=true',{redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
+ if(!response.ok)throw Error('Imgur недоступен ('+response.status+').')
+ const html=await response.text()
+ const match=html.match(/\bvar\s+images\s*=\s*(\{[^\r\n]*\})\s*[,;]/)
+ if(!match)throw Error('Imgur не показал список снимков. Проверьте доступ к альбому.')
+ const data=JSON.parse(match[1])
+ if(!Array.isArray(data.images)||data.images.length!==Number(data.count))throw Error('Imgur вернул неполный список снимков.')
+ for(const item of data.images)photo(item.hash,item.ext)
+}
 async function get(url){
  for(let j=0;j<6;j++){
   const u=new URL(url)
   const mail=(u.hostname==='cloud.mail.ru'&&u.pathname.startsWith('/public/'))||
    (/^cloclo\d+\.cloud\.mail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/weblink/view/'))||
    (/^cloclo\d+\.datacloudmail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/public/view/'))
-  if(u.protocol!=="https:"||u.port||u.username||u.password||!(fmPage.test(u.href)||fmPreview.test(u.href)||mail||/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
+  if(u.protocol!=="https:"||u.port||u.username||u.password||!(imgurFile.test(u.href)||fmPage.test(u.href)||fmPreview.test(u.href)||mail||/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
   const r=await fetch(u.href,{redirect:'manual'})
   if(r.status>=300&&r.status<400&&r.headers.has('location')){url=new URL(r.headers.get('location'),u);continue}
   if(!r.ok)throw Error("Источник недоступен ("+r.status+"). Проверьте доступ по ссылке.")
@@ -76,7 +99,8 @@ async function list(link){
  const u=new URL(link),h=u.hostname
  let result=[]
  const add=(key,name,open,image)=>result.push({key,name,open,image})
- if(['ru.files.fm','files.fm','www.files.fm'].includes(h))await filesFmList(u,add)
+ if(['imgur.com','www.imgur.com','m.imgur.com','i.imgur.com'].includes(h))await imgurList(u,add)
+ else if(['ru.files.fm','files.fm','www.files.fm'].includes(h))await filesFmList(u,add)
  else if(h==='drive.google.com'){
   const file=id=>add('g:'+id,'Google Диск','https://drive.google.com/file/d/'+id+'/view','https://drive.google.com/thumbnail?id='+id+'&sz=w1920')
   const folder=u.pathname.match(/folders\/([\w-]+)/)
@@ -112,7 +136,7 @@ async function list(link){
    if(!data._embedded||!items.length||offset>=data._embedded.total)break
   }
  }else if(h==='s.fotora.ru'||h.endsWith('.googleusercontent.com'))add(link,h,link,link)
- else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Облака Mail, Fotora, Files.fm или Pixsafe")
+ else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Облака Mail, Fotora, Files.fm, Imgur или Pixsafe")
  if(!result.length)throw Error("Нет доступных снимков. Проверьте права доступа.")
  return result
 }
