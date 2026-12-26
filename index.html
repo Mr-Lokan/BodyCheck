@@ -999,6 +999,47 @@ async function api(path,url){
  }catch(e){error=e}
  throw error
 }
+// Match the two-pass bilinear reduction used for the 3840x2400 HUD samples.
+// Process strips with overlapping edges to bound memory for parallel checks.
+function reduceHud(bmp){
+ const c=document.createElement('canvas')
+ c.width=3840;c.height=242
+ const ctx=c.getContext('2d',{willReadFrequently:true})
+ const out=new ImageData(1728,1080),tmp=new Uint8Array(242*1728*3)
+ function taps(i,size){
+  const center=(i+.5)*20/9-.5
+  const start=Math.max(0,Math.ceil(center-20/9)),end=Math.min(size-1,Math.floor(center+20/9))
+  const weights=[]
+  for(let j=start;j<=end;j++)weights.push(1-Math.abs(j-center)*9/20)
+  const sum=weights.reduce((a,b)=>a+b,0)
+  return [start,weights.map(v=>Math.round(v/sum*4194304))]
+ }
+ const cols=Array.from({length:1728},(_,i)=>taps(i,3840))
+ for(let top=0;top<2400;top+=240){
+  ctx.drawImage(bmp,0,1-top)
+  const src=ctx.getImageData(0,0,3840,242).data
+  for(let x=0;x<1728;x++){
+   const [start,w]=cols[x]
+   for(let y=0;y<242;y++)for(let k=0;k<3;k++){
+    let sum=2097152,base=(y*3840+start)*4+k
+    for(let j=0;j<w.length;j++)sum+=w[j]*src[base+j*4]
+    tmp[(y*1728+x)*3+k]=sum>>22
+   }
+  }
+  for(let y=top*9/20;y<top*9/20+108;y++){
+   const [start,w]=taps(y,2400)
+   for(let i=0;i<5184;i++){
+    let sum=2097152,base=(start-top+1)*5184+i
+    for(let j=0;j<w.length;j++)sum+=w[j]*tmp[base+j*5184]
+    const pos=y*6912+i+Math.floor(i/3)
+    out.data[pos]=sum>>22
+    if(i%3===2)out.data[pos+1]=255
+   }
+  }
+ }
+ c.width=0
+ return out
+}
 async function analyze(f){
  const hit=cache.get(f.key)
  if(hit&&hit.until>Date.now())return hit.data
@@ -1014,11 +1055,15 @@ async function analyze(f){
  const ctx=canvas.getContext('2d',{willReadFrequently:true});const windowed=bmp.width===1920&&bmp.height===1061
  const smallHud=bmp.width>=1598&&bmp.width<=1600&&bmp.height>=899&&bmp.height<=900
  const width=windowed||smallHud?1920:Math.round(bmp.width*1080/bmp.height)
- if(smallHud)ctx.drawImage(bmp,bmp.width===1598?1.2:0,0,bmp.width*1.2,bmp.height*1.2)
+ const reduced=bmp.width===3840&&bmp.height===2400?reduceHud(bmp):null
+ if(reduced){
+  ctx.putImageData(reduced,96,0)
+  ctx.putImageData(reduced,0,0,0,0,650,1080)
+ }else if(smallHud)ctx.drawImage(bmp,bmp.width===1598?1.2:0,0,bmp.width*1.2,bmp.height*1.2)
  else if(windowed)ctx.drawImage(bmp,0,0)
  else
  ctx.drawImage(bmp,(1920-width)/2,0,width,1080)
- if(width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
+ if(!reduced&&width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
  function pixels(w,h){
   const a=ctx.getImageData(0,0,w,h).data,p=new Uint8Array(w*h*3)
   for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
@@ -1034,7 +1079,8 @@ async function analyze(f){
    const w=Math.max(1,Math.round(bmp.width*factor)),h=Math.max(1,Math.round(bmp.height*factor))
    if(w!==1920||windowed||smallHud){
     canvas.width=w;canvas.height=h
-    ctx.drawImage(bmp,0,0,w,h)
+    if(reduced)ctx.putImageData(reduced,0,0)
+    else ctx.drawImage(bmp,0,0,w,h)
     p=pixels(w,h)
    }
    data=locateHud(p,w,h,data)
