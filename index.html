@@ -1065,13 +1065,27 @@ async function analyze(f){
  else
  ctx.drawImage(bmp,(1920-width)/2,0,width,1080)
  if(!reduced&&width!==1920)ctx.drawImage(bmp,0,0,Math.min(bmp.width,650*bmp.height/1080),bmp.height,0,0,Math.min(width,650),1080)
- function pixels(w,h){
-  const a=ctx.getImageData(0,0,w,h).data,p=new Uint8Array(w*h*3)
+ function pixels(w,h,source=ctx){
+  const a=source.getImageData(0,0,w,h).data,p=new Uint8Array(w*h*3)
   for(let i=0,j=0;i<a.length;i+=4){p[j++]=a[i+2];p[j++]=a[i+1];p[j++]=a[i]}
   return p
  }
  let data
  try{
+  if(bmp.width>=1880&&bmp.width<=1920&&bmp.height>=1000&&bmp.height<=1080){
+   const raw=document.createElement('canvas')
+   raw.width=1920;raw.height=1080
+   const native=raw.getContext('2d',{willReadFrequently:true})
+   native.drawImage(bmp,0,0)
+   const frame=pixels(1920,1080,native)
+   raw.width=0
+   data=locateHud(frame,1920,1080,{camera:false,clock:'?',date:'',action:'?'},true)
+   if(data?.points){
+    if(data.action==='ПМП')data.hospital=hospitalMap(frame)
+    cache.set(f.key,{until:Date.now()+300000,data})
+    return data
+   }
+  }
   let p=pixels(1920,1080)
   data=check(p,width,windowed,smallHud)
   const screen=p
