@@ -251,6 +251,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
  #weekly #weekRows tr td:first-child{padding-left:12px!important}
  #weekly #weekRows tr td:nth-child(2),#weekly #weekRows tr td:nth-child(3){text-align:center}
 }
+.hospitalFlag{display:block;width:fit-content;margin-top:4px;padding:3px 8px;border-radius:6px;background:#fff0cf;color:#804306;font-size:12px;font-weight:700}
 </style>
 <header><div class="development">В разработке</div><div class="topbar">
 <a class="brand" href="#checks">BodyChek СМП</a>
@@ -1073,6 +1074,7 @@ async function analyze(f){
  try{
   let p=pixels(1920,1080)
   data=check(p,width,windowed,smallHud)
+  const screen=p
   if(!data.camera||!data.date||data.clock==='?'||data.action==='?'||data.action==='Лечение'){
    // Preserve both edges and any borders for the second pass.
    const factor=Math.min(1080/bmp.height,3840/bmp.width)
@@ -1085,6 +1087,7 @@ async function analyze(f){
    }
    data=locateHud(p,w,h,data)
   }
+  if(data.action==="ПМП")data.hospital=hospitalMap(screen)
  }finally{bmp.close();canvas.width=0}
  cache.set(f.key,{until:Date.now()+300000,data});return data
 }
@@ -1231,19 +1234,21 @@ function showImports(items){
  $('importDetails').hidden=!items.length
  $('importDetails').open=false
 }
+function hospitalFlag(d){return d?.hospital&&d.action==='ПМП'}
 function summary(){
+ let hospitals=0
  const counts=new Map;let points=0,ok=0,review=0
  for(const f of files){
  const d=resultFor(f)
  if(!d){if(f.error)review++;continue}
  if(d.outside)continue
  const v=manual.get(f.key)??d.points
- if(v){ok++;points+=v;counts.set(d.action,(counts.get(d.action)||0)+1)}else if(!manual.has(f.key)&&!d.verified)review++
+ if(v){if(hospitalFlag(d))hospitals++;ok++;points+=v;counts.set(d.action,(counts.get(d.action)||0)+1)}else if(!manual.has(f.key)&&!d.verified)review++
  }
  prepareTransfer()
  $('total').textContent=points;$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
- const stats=[...counts].map(([k,v])=>k+' · '+v).join('     |     ')
+ const stats=[...counts].map(([k,v])=>k+' · '+v+(k==='ПМП'&&hospitals?' (из них возможных в больнице — '+hospitals+')':'')).join('     |     ')
  $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Действие и баллы можно исправить в таблице.'
 }
 let selectedSnapshot,snapshotUrl
@@ -1258,7 +1263,7 @@ function releaseSnapshot(){
 function updateSnapshot(f){
  const d=resultFor(f)
  const score=d?manual.get(f.key)??d.points:0
- $('snapshotFacts').textContent=d?[d.action,d.date?fmtDay(d.date):'',d.clock,d.period,score+' баллов'].filter(Boolean).join(' · '):f.error||''
+ $('snapshotFacts').textContent=d?[d.action,hospitalFlag(d)?'Возможно, в больнице':'',d.date?fmtDay(d.date):'',d.clock,d.period,score+' баллов'].filter(Boolean).join(' · '):f.error||''
 }
 async function showSnapshot(f){
  if(selectedSnapshot===f)return
@@ -1389,6 +1394,13 @@ function render(f){
    }
    shiftCell.replaceChildren(shift)
   }
+ }
+ if(hospitalFlag(d)){
+  const tag=document.createElement('span')
+  tag.className='hospitalFlag'
+  tag.textContent='Возможно, в больнице'
+  tag.title='Проверьте место ПМП по мини-карте и разметке. Баллы не изменены.'
+  actionCell.append(tag)
  }
  const status=r.insertCell(),cell=r.insertCell(),input=document.createElement('input'),reset=document.createElement('button')
  if(d.outside){r.classList.add('outside');status.textContent='Вне периода';cell.textContent='0';return}
