@@ -1019,7 +1019,8 @@ const actions=['ПМП','Таблетки','Вакцинация','Лечени�
 const rateKey='bodycheck.rates.v1',fields=new Map(),defaults={}
 const validRate=x=>Number.isSafeInteger(x)&&x>=0
 const hospitalRate='ПМП в больнице'
-for(const a of [actions[0],hospitalRate,...actions.slice(1)]){
+const actionOptions=[actions[0],hospitalRate,...actions.slice(1)]
+for(const a of actionOptions){
  const row=$('scale').insertRow()
  row.insertCell().textContent=a
  for(const shift of ['День','Обед','Ночь']){
@@ -1076,11 +1077,13 @@ $('fromDate').onchange=$('toDate').onchange=applyRange
 $('clearRange').onclick=()=>{$('fromDate').value=$('toDate').value='';applyRange()}
 function priced(d,correction,shift){
  const outside=!!(d.date&&((fromDate&&d.date<fromDate)||(toDate&&d.date>toDate)))
- const action=correction?.action??d.action
+ const choice=correction?.action??actionLabel(d)
+ const hospital=choice===hospitalRate
+ const action=hospital?'ПМП':choice
  const period=validTime(d.clock)?shiftFor(d.clock,hours):shift||'?'
- const rate=rates[(hospitalFlag(d,action)?hospitalRate:action)+' / '+period]
+ const rate=rates[choice+' / '+period]
  const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&(validTime(d.clock)||!!shift))
- return {...d,action,period,verified,outside,points:verified&&!outside?rate:0}
+ return {...d,action,hospital,period,verified,outside,points:verified&&!outside?rate:0}
 }
 function resultFor(f){
  const correction=actionCorrections.get(f.key)
@@ -1378,7 +1381,8 @@ function showImports(items){
  $('importDetails').hidden=!items.length
  $('importDetails').open=false
 }
-function hospitalFlag(d,action=d?.action){return d?.hospital&&action==='ПМП'}
+function hospitalFlag(d){return d?.hospital&&d.action==='ПМП'}
+function actionLabel(d){return hospitalFlag(d)?hospitalRate:d.action}
 function scanBreakdown(){
  const groups=new Map(actions.map(name=>[name,[0,0,0,0,0]]))
  const total=[0,0,0,0,0],periods=['День','Обед','Ночь']
@@ -1542,12 +1546,12 @@ function updateSnapshot(f){
  }
  if(!d){tag(f.error||'Проверка…',!!f.error);return}
  const score=d.outside?0:manual.get(f.key)??d.points
- tag(d.action==='?'?'Уточните действие':d.action,d.action==='?')
+ tag(d.action==='?'?'Уточните действие':actionLabel(d),d.action==='?')
  tag(d.camera?'Камера включена':'Проверьте камеру',!d.camera)
  tag((d.date?fmtDay(d.date):'Нет даты')+' · '+d.clock,!d.date||!validTime(d.clock))
  if(d.period!=='?')tag(d.period)
  tag(d.outside?'Вне периода':score+' б.',!score)
- if(hospitalFlag(d))tag('Возможно, в больнице',true)
+ if(hospitalFlag(d)&&!actionCorrections.has(f.key))tag('Проверьте место ПМП',true)
  if(editedRow(f))tag('Изменено')
 }
 function fitShot(mode=shotMode,zoom=shotZoom,x=.5,y=.5){
@@ -1737,17 +1741,22 @@ function render(f){
  r.insertCell().textContent=d.clock
  const shiftCell=r.insertCell()
  shiftCell.textContent=d.period
- if(d.outside)actionCell.textContent=d.action
+ if(d.outside)actionCell.textContent=actionLabel(d)
  else{
   const select=document.createElement('select')
   select.dataset.field='action'
   select.setAttribute('aria-label','Действие на снимке '+f.num)
-  select.add(new Option(f.result.action==='?'?'Выбрать действие':f.result.action+' (авто)',''))
-  for(const action of actions)select.add(new Option(action,action))
-  select.value=correction?.action||''
+  const original=actionLabel(f.result)
+  if(original==='?')select.add(new Option('Выбрать действие',''))
+  for(const action of actionOptions)select.add(new Option(action,action===original?'':action))
+  if(original!=='?'&&!f.result.verified){
+   const confirmed=correction?.action===original
+   select.add(new Option(confirmed?'Вернуть распознавание':'Подтвердить вручную',confirmed?'reset':original))
+  }
+  select.value=correction?.action===original?'':correction?.action||''
   select.toggleAttribute('data-corrected',!!correction)
   select.onchange=()=>{
-   if(select.value)actionCorrections.set(f.key,{action:select.value})
+   if(select.value&&select.value!=='reset')actionCorrections.set(f.key,{action:select.value})
    else actionCorrections.delete(f.key)
    render(f);summary();r.querySelector('[data-field="action"]').focus()
   }
@@ -1768,11 +1777,11 @@ function render(f){
    shiftCell.replaceChildren(shift)
   }
  }
- if(hospitalFlag(d)){
+ if(hospitalFlag(d)&&!correction){
   const tag=document.createElement('span')
   tag.className='hospitalFlag'
-  tag.textContent='Возможно, в больнице'
-  tag.title='Проверьте место ПМП по мини-карте и разметке. Баллы не изменены.'
+  tag.textContent='Проверьте место ПМП'
+  tag.title='Если помощь оказана вне больницы, выберите обычную ПМП.'
   actionCell.append(tag)
  }
  const status=r.insertCell(),cell=r.insertCell(),input=document.createElement('input'),reset=document.createElement('button')
