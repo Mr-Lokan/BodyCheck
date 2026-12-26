@@ -1096,7 +1096,8 @@ async function analyze(f){
    }
   }
   let p=pixels(1920,1080)
-  data=check(p,width,windowed,smallHud)
+  const chat=latestMedicalChat(p,bmp.width===1360&&bmp.height===768)
+  data=check(p,width,windowed,smallHud,chat)
   const screen=p
   if(!data.camera||!data.date||data.clock==='?'||data.action==='?'||data.action==='Лечение'){
    // Preserve both edges and any borders for the second pass.
@@ -1108,9 +1109,9 @@ async function analyze(f){
     else ctx.drawImage(bmp,0,0,w,h)
     p=pixels(w,h)
    }
-   data=locateHud(p,w,h,data)
+   data=locateHud(p,w,h,data,false,chat)
   }
-  if(bmp.width===1360&&bmp.height===768){
+  if(bmp.width===1360&&bmp.height===768&&data.action==='?'){
    const action=compactAction(screen,data.action)
    if(action!==data.action)data={...data,action,points:data.camera&&data.date?Points(action,data.period):0}
   }
