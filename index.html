@@ -1360,7 +1360,7 @@ function render(f){
 }
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
 $('run').onclick=async e=>{
- const links=[...new Set(($('links').value.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
+ const links=[...new Set(($('links').value.replace(/(https?)\\:/gi,'$1:').replace(/\\(?=\s|$|https?:)/gi,' ').match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
  if(e.shiftKey)cache.clear()
  closeSnapshot()
