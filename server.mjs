@@ -241,6 +241,27 @@ async function archive(request,env){
  if(!result.meta.changes)return fail('Запись уже изменена. Обновите неделю и повторите.',409)
  return out({version:version+1})
 }
+// Only the shared Render deployment uses the existing BodyCheck worker.
+// Forward public Fotora identifiers only, never browser cookies or headers.
+async function fotoraRelay(path,url){
+ const album=path==='/list'&&/^https:\/\/(?:www\.)?fotora\.ru\/uploaded\/?\?/.test(url)
+ const image=/^https:\/\/s\.fotora\.ru\/[\w-]+\.(?:png|jpe?g|webp|gif|avif)$/i
+ if(!album&&!(path==='/image'&&image.test(url)))return null
+ if(album){
+  const id=new URL(url).searchParams.get('ID')
+  if(!id||! /^[\w-]{1,100}$/.test(id))return null
+  url='https://fotora.ru/uploaded/?ID='+id
+ }
+ const r=await fetch('https://bodycheck-lokan.transparenttoast1024.chatgpt.site'+path,{
+  method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({url}),
+  redirect:'error',signal:AbortSignal.timeout(12000)
+ })
+ if(!r.ok)return null
+ if(!album)return r.headers.get('content-type')?.startsWith('application/octet-stream')?r:null
+ const rows=await r.json()
+ if(!Array.isArray(rows)||!rows.length||!rows.every(x=>typeof x?.image==='string'&&image.test(x.image)))return null
+ return rows.map(({image})=>({key:image,name:'Fotora',open:image,image}))
+}
 export default {async fetch(request,env){
  const path=new URL(request.url).pathname
  try{
@@ -258,10 +279,11 @@ export default {async fetch(request,env){
  if(request.method!=='POST')return new Response(null,{status:404})
  try{
   const {url}=await request.json()
-  if(path==='/list')return json(await list(url))
+  const relay=env.FOTORA_RELAY&&typeof url==='string'?await fotoraRelay(path,url).catch(()=>null):null
+  if(path==='/list')return json(relay||await list(url))
   if(path==='/image'){
    let r
-   try{r=await get(url)}catch(err){
+   try{r=relay||await get(url)}catch(err){
     if(!url.startsWith('https://cdn.pixsafe.online/pixsafe/albums/'))throw err
     r=await get(url.replace('https://cdn.pixsafe.online/','https://pixsafe.online/s3/'))
    }

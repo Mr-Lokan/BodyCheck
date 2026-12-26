@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
   if(shared&&sharedArchive(req,res,new URL(req.url,base).pathname,Buffer.concat(parts)))return
   delete req.headers['cf-connecting-ip']
   const request=new Request(base+req.url,{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(parts):undefined})
-  const response=await app.fetch(request,{DB,BODYCHECK_PASSWORD,BODYCHECK_SESSION_KEY,BODYCHECK_CLIENT_IP:req.socket.remoteAddress})
+  const response=await app.fetch(request,{DB,BODYCHECK_PASSWORD,BODYCHECK_SESSION_KEY,BODYCHECK_CLIENT_IP:req.socket.remoteAddress,FOTORA_RELAY:shared})
   res.writeHead(response.status,Object.fromEntries(response.headers))
   if(response.body)Readable.fromWeb(response.body).on('error',()=>res.destroy()).pipe(res)
   else res.end()
