@@ -286,6 +286,13 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 #scanTotals details{border-top:1px solid var(--line)}
 @media(max-width:800px){#scanTotals .reportGrid{grid-template-columns:1fr;gap:10px}#scanTotals .reportDraft{position:static}#reportPreview{font-size:14px;padding:12px}}
 @media(max-width:430px){#scanTotals .feedbackList{grid-template-columns:1fr}}
+#albumStatus{font-size:14px;margin-top:10px}
+#albumStatus summary{cursor:pointer;color:var(--accent);font-weight:650}
+#albumRows{max-height:240px;overflow:auto;margin-top:8px}
+#albumRows div{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:7px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#albumRows a{color:var(--accent)}
+#albumRows .batchProblem{background:#fff4e4;color:#8a4108}
+#retryMissing{margin-top:8px}
 </style>
 <header><div class="development">В разработке</div><div class="topbar">
 <a class="brand" href="#checks">BodyChek СМП</a>
@@ -352,7 +359,9 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
 <button class="subtle" id="clearRange">Все даты</button>
 </div><div id="rangeError" role="alert"></div><button id="run">Проверить</button></div>
-<div class="checkStatus"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><div id="alerts"></div></div></section>
+<div class="checkStatus"><div class="note" id="msg" aria-live="polite">Разделяйте ссылки пробелом или переносом строки.</div><div id="alerts"></div>
+<button id="retryMissing" type="button" hidden>Повторить пропущенные</button>
+<details id="albumStatus" hidden><summary id="albumTitle"></summary><div id="albumRows"></div></details></div></section>
 <div class="workspace" id="resultWorkspace"><section class="results"><div class="head"><h2>Результаты</h2>
 <div class="resultStats"><span>Снимки <b id="n">0</b></span><span>Зачтено <b id="ok">0</b></span><span>Перепроверить <b id="review">0</b></span><span>Баллы <b id="total">0</b></span></div></div>
 <div id="bar"></div><div class="resultScroll"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -1051,9 +1060,10 @@ $('rateForm').onsubmit=e=>{
  summary();$('rates').close()
  $('msg').textContent=saved?'Расписание и тарифы сохранены.'+(done?' Баллы пересчитаны.':''):'Тарифы применены до перезагрузки. Браузер запретил сохранение.'
 }
-async function api(path,url){
+async function api(path,url,attempts=2){
  let error
- for(let j=0;j<2;j++)try{
+ for(let j=0;j<attempts;j++)try{
+ if(j)await new Promise(resolve=>setTimeout(resolve,500+Math.random()*500))
  let r=await fetch(backend+'/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({url}),signal:AbortSignal.timeout(path==='list'?90000:45000)})
  if(!r.ok)throw Error('Ошибка загрузки '+r.status)
  if(r.headers.get('content-type')?.includes('json')){let d=await r.json();if(d.error)throw Error(d.error);return d}
@@ -1197,7 +1207,7 @@ function importGroups(){
 }
 function prepareTransfer(){
  const box=$('transfer')
- box.hidden=!files.length||done!==files.length
+ box.hidden=scanning||!files.length||done!==files.length
  $('snapshotTransfer').hidden=box.hidden
  if(box.hidden)return
  const missing=files.filter(f=>{
@@ -1434,7 +1444,7 @@ function renderTotals(stats=scanBreakdown()){
 $('showTotals').onclick=()=>{renderTotals();$('scanTotals').showModal()}
 $('closeTotals').onclick=()=>$('scanTotals').close()
 function summary(){
- $('showTotals').hidden=!files.length||done!==files.length
+ $('showTotals').hidden=scanning||!files.length||done!==files.length
  const breakdown=scanBreakdown()
  if($('scanTotals').open)renderTotals(breakdown)
  const {total,groups,hospital:hospitals,pendingReview:review}=breakdown
@@ -1643,25 +1653,162 @@ function render(f){
  reset.onclick=()=>{manual.delete(f.key);refresh();positionRow(f);summary()};cell.append(input,reset);refresh()
 }
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
+let albums=[],scanning=false
+function inputLinks(text){
+ return (text.replace(/(https?)\\:/gi,'$1:').replace(/[\\\u200b\ufeff](?=\s|$|https?:)/gi,' ')
+  .match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()\u200b\ufeff])+/gi)||[])
+  .map(s=>s.replace(/[,;.!?»:]+$/,''))
+}
+function beginAlbums(links){
+ const known=new Map()
+ albums=links.map((url,i)=>{
+  const item={url,index:i,items:[],duplicates:0,failed:0,processed:0,duplicate:known.get(url)}
+  if(!item.duplicate)known.set(url,item)
+  return item
+ })
+}
+function displayAlbums(){
+ let unavailable=0,failed=0,repeated=0
+ const fragment=document.createDocumentFragment()
+ for(const a of albums){
+  const row=document.createElement('div'),link=document.createElement('a')
+  link.textContent='Ссылка '+(a.index+1)
+  link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';link.title=a.url
+  let status
+  if(a.duplicate){status='Повтор ссылки '+(a.duplicate.index+1);repeated++}
+  else if(a.error){status=a.error;unavailable++}
+  else if(!a.list)status='Ожидание списка…'
+  else{
+   status=a.items.length?'Проверено '+a.processed+' из '+a.items.length:'Все снимки уже учтены'
+   if(a.duplicates)status+=' · Повторов снимков '+a.duplicates
+   if(a.failed)status+=' · Ошибок загрузки '+a.failed
+   failed+=a.failed
+  }
+  if(a.error||a.failed)row.className='batchProblem'
+  row.append(link,document.createTextNode(status))
+  fragment.append(row)
+ }
+ $('albumRows').replaceChildren(fragment)
+ $('albumStatus').hidden=!albums.length
+ $('albumTitle').textContent='Ссылок '+albums.length+' · Уникальных '+(albums.length-repeated)+' · Не открылись '+unavailable
+ $('retryMissing').hidden=scanning||!(failed||unavailable)
+ const warnings=[]
+ if(unavailable)warnings.push('Не открылись ссылки: '+albums.filter(a=>a.error).map(a=>a.index+1).join(', '))
+ if(failed)warnings.push('Не загружено снимков: '+failed)
+ $('alerts').textContent=warnings.join(' · ')
+ if(!scanning&&warnings.length)$('albumStatus').open=true
+ return failed
+}
+async function fetchAlbums(){
+ const missing=albums.filter(a=>!a.duplicate&&!a.list)
+ let complete=0
+ async function load(a){
+  try{
+   const list=await api('list',a.url,1)
+   if(!Array.isArray(list)||!list.length||list.some(f=>!f?.key||!f.image))throw Error('Не получен список снимков')
+   a.list=list;a.error=''
+  }catch(e){a.error=e.message||'Не удалось открыть ссылку'}
+ }
+ await pool(missing,4,async a=>{
+  await load(a)
+  $('msg').textContent='Запрошено списков '+(++complete)+' из '+missing.length
+ })
+ for(const delay of [900,2500]){
+  const retry=missing.filter(a=>!a.list)
+  if(!retry.length)break
+  $('msg').textContent='Повторная загрузка списков · '+retry.length
+  await new Promise(resolve=>setTimeout(resolve,delay))
+  await pool(retry,2,load)
+ }
+ const seen=new Set(files.map(f=>f.key))
+ for(const a of missing){
+  if(!a.list)continue
+  a.list.forEach((f,i)=>{
+   if(seen.has(f.key)){a.duplicates++;return}
+   seen.add(f.key)
+   f.num=(a.index+1)+'.'+(i+1);f.source=a.url;f.order=files.length
+   f.row=$('rows').insertRow();files.push(f);a.items.push(f);render(f)
+  })
+ }
+}
+// Interleave albums so one large folder does not monopolize the queue.
+function pendingImages(){
+ const queue=[]
+ const groups=albums.map(a=>({a,items:a.items.filter(f=>!f.result)}))
+ for(let i=0;groups.length;i++){
+  for(let j=groups.length-1;j>=0;j--)if(i>=groups[j].items.length)groups.splice(j,1)
+  for(const {a,items} of groups)queue.push({a,f:items[i]})
+ }
+ return queue
+}
+async function scanBatch(){
+ if(scanning)return
+ scanning=true
+ $('run').disabled=true;$('links').disabled=true
+ $('msg').textContent='Открываем ссылки…'
+ $('empty').textContent='Загружаем список снимков…';$('empty').hidden=!!files.length
+ let interrupted=''
+ try{
+  displayAlbums();summary()
+  await fetchAlbums()
+  $('empty').hidden=!!files.length;$('empty').textContent='Нет доступных снимков. Проверьте список ссылок.'
+  let queue=pendingImages()
+  done=files.length-queue.length
+  for(const a of albums)a.failed=0
+  displayAlbums();summary()
+  let lastUpdate=0
+  const parallel=queue.some(({f})=>f.key.startsWith('mail:')||f.name==='Fotora'||f.name==='Pixsafe')?5:8
+  for(let pass=0;queue.length&&pass<2;pass++){
+   if(pass){
+    $('msg').textContent='Повторная загрузка снимков · '+queue.length
+    await new Promise(resolve=>setTimeout(resolve,1500))
+   }
+   await pool(queue,pass?2:parallel,async({a,f})=>{
+    f.row.cells[1].textContent='Загружаем снимок…'
+    try{
+     f.result=priced(await analyze(f));f.error='';done++;a.processed++
+    }catch(err){
+     f.error=err.message||'Снимок не загрузился'
+     if(pass)a.failed++
+    }
+    render(f)
+    if(Date.now()-lastUpdate>1000){lastUpdate=Date.now();displayAlbums();summary()}
+    $('msg').textContent='Проверено '+done+' из '+files.length
+   })
+   queue=queue.filter(({f})=>!f.result)
+  }
+ }catch(err){
+  interrupted='Проверка прервана. '+err.message
+  for(const a of albums){
+   if(!a.list&&!a.duplicate)a.error||='Список не получен'
+   a.failed=a.items.filter(f=>!f.result).length
+  }
+ }finally{
+  scanning=false
+  done=files.length
+  $('run').disabled=!!$('rangeError').textContent;$('links').disabled=false
+  const failed=displayAlbums()
+  summary()
+  $('msg').textContent=interrupted||'Проверено снимков — '+(done-failed)+' из '+done+($('retryMissing').hidden?'. Для проверки без кэша нажмите Shift + Проверить.':'. Проверка неполная.')
+ }
+}
+$('retryMissing').onclick=scanBatch
 $('run').onclick=async e=>{
- const links=[...new Set(($('links').value.replace(/(https?)\\:/gi,'$1:').replace(/\\(?=\s|$|https?:)/gi,' ').match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"\[\]()])+/gi)||[]).map(s=>s.replace(/[,;.]+$/,'')))]
+ const links=inputLinks($('links').value)
  if(!links.length){$('msg').textContent='Вставьте ссылку на альбом или снимок.';return}
+ if(scanning)return
  if(e.shiftKey)cache.clear()
  for(const box of $('scanTotals').querySelectorAll('input:checked'))box.checked=false
  $('customFeedback').value=''
  $('scanTotals').querySelector('details').open=false
  closeSnapshot()
  $('targetId').value='';$('unknownDate').value=''
- $('run').disabled=true;$('links').disabled=true;$('alerts').textContent='';$('rows').replaceChildren();files=[];done=0;summary()
- $('msg').textContent='Открываем ссылки…';$('empty').textContent='Загружаем список снимков…';$('empty').hidden=false
- const lists=[],seen=new Set()
- try{
- await pool(links,6,async(link,i)=>{try{lists[i]=await api('list',link)}catch(err){$('alerts').textContent+='Ссылка '+(i+1)+' · '+err.message+'\n'}})
- lists.forEach((list,j)=>list.forEach((f,i)=>{if(seen.has(f.key))return;seen.add(f.key);f.num=(j+1)+'.'+(i+1);f.source=links[j];f.order=files.length;f.row=$('rows').insertRow();files.push(f);render(f)}))
- $('empty').hidden=!!files.length;$('empty').textContent='Снимков нет. Проверьте ссылки.';summary()
- await pool(files,files.every(f=>["Fotora","Pixsafe"].includes(f.name)||f.key.startsWith("mail:"))?5:10,async f=>{f.row.cells[1].textContent="Загружаем снимок…";try{f.result=priced(await analyze(f))}catch(err){f.error=err.message}done++;render(f);summary();$('msg').textContent='Проверено '+done+' из '+files.length})
- $('msg').textContent='Обработано снимков — '+done+'. Для проверки без кэша нажмите Shift + Проверить.'
- }finally{$('run').disabled=!!$('rangeError').textContent;$('links').disabled=false}
+ $('rows').replaceChildren();files=[];done=0
+ $('albumStatus').open=false
+ beginAlbums(links)
+ await scanBatch()
 }
+
+
 if(new URLSearchParams(location.search).get('rates')==='1')$('rules').click()
 </script></html>
