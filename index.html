@@ -466,7 +466,6 @@ body:has(#snapshotViewer[open]){overflow:hidden}
 <p>Время окончания одной смены задаёт начало следующей. Обед имеет приоритет и заканчивается в указанную минуту.</p>
 </div>
 <table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th></tr></thead><tbody id="scale"></tbody></table>
-<p>ПМП в больнице — 1 балл в любое время суток.</p>
 <p class="editOnly">Расписание и тарифы сохраняются в этом браузере. При пересчёте ручные правки отдельных снимков сохранятся. Ноль исключает действие из зачёта.</p>
 <p id="rateError" role="alert"></p>
 <div class="flex actions viewOnly"><button type="button" id="editRates">Редактировать</button></div>
@@ -1019,7 +1018,8 @@ ensureArchive()
 const actions=['ПМП','Таблетки','Вакцинация','Лечение','ОМС','ДМС','Отмена вызова']
 const rateKey='bodycheck.rates.v1',fields=new Map(),defaults={}
 const validRate=x=>Number.isSafeInteger(x)&&x>=0
-for(const a of actions){
+const hospitalRate='ПМП в больнице'
+for(const a of [actions[0],hospitalRate,...actions.slice(1)]){
  const row=$('scale').insertRow()
  row.insertCell().textContent=a
  for(const shift of ['День','Обед','Ночь']){
@@ -1027,7 +1027,7 @@ for(const a of actions){
   field.type='number';field.min=0;field.step=1;field.required=true;field.inputMode='numeric'
   field.setAttribute('aria-label',key);const display=document.createElement('span');display.className='viewOnly';field.className='editOnly'
   row.insertCell().append(display,field)
-  fields.set(key,field);defaults[key]=Points(a,shift)
+  fields.set(key,field);defaults[key]=a===hospitalRate?1:Points(a,shift)
  }
 }
 const standard={dayStart:'10:00',nightStart:'22:00',lunchStart:'14:00',lunchEnd:'15:00'}
@@ -1078,10 +1078,9 @@ function priced(d,correction,shift){
  const outside=!!(d.date&&((fromDate&&d.date<fromDate)||(toDate&&d.date>toDate)))
  const action=correction?.action??d.action
  const period=validTime(d.clock)?shiftFor(d.clock,hours):shift||'?'
- const rate=rates[action+' / '+period]
+ const rate=rates[(hospitalFlag(d,action)?hospitalRate:action)+' / '+period]
  const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&(validTime(d.clock)||!!shift))
- const points=hospitalFlag(d,action)?1:rate
- return {...d,action,period,verified,outside,points:verified&&!outside?points:0}
+ return {...d,action,period,verified,outside,points:verified&&!outside?rate:0}
 }
 function resultFor(f){
  const correction=actionCorrections.get(f.key)
