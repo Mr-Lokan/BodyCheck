@@ -1,12 +1,35 @@
 const page=/*PAGE*/""
 const json=x=>Response.json(x,{headers:{"Cache-Control":"no-store","Access-Control-Allow-Origin":"https://mr-lokan.github.io"}})
+const fmPage=/^https:\/\/(?:ru\.)?files\.fm\/[uf]\/[a-z0-9_-]{4,80}$/i
+const fmPreview=/^https:\/\/fv\d+-\d+\.files\.fm\/thumb_show\.php\?i=[a-z0-9_-]{4,80}&view&v=1$/i
+async function filesFmList(u,add){
+ const path=u.pathname.replace(/\/$/,'')
+ const page='https://ru.files.fm'+path
+ if(!fmPage.test(page))throw Error('Вставьте публичную ссылку Files.fm на альбом или файл.')
+ const html=await (await get(page)).text()
+ // Parse only the public JSON arrays, without executing page scripts.
+ function array(name){
+  const value=html.match(new RegExp('\\bvar\\s+arr'+name+'\\s*=\\s*(\\[[^\\r\\n]*?\\])\\s*;'))?.[1]
+  if(!value)throw Error('Files.fm не показал список файлов. Проверьте доступ по ссылке.')
+  return JSON.parse(value)
+ }
+ const hashes=array('Hashes'),hosts=array('FileHost'),types=array('MimeTypes'),names=array('DisplayNames')
+ if([hosts,types,names].some(a=>a.length!==hashes.length))throw Error('Files.fm вернул неполный список файлов.')
+ for(let i=0;i<hashes.length;i++){
+  if(!/^image\/(?:png|jpeg|webp|avif|gif)$/i.test(types[i]))continue
+  const hash=hashes[i],image='https://'+hosts[i]+'/thumb_show.php?i='+hash+'&view&v=1'
+  if(!fmPreview.test(image))throw Error('Files.fm вернул неизвестный адрес изображения.')
+  if(path.startsWith('/f/')&&path.slice(3)!==hash)continue
+  add('fm:'+hash,names[i]||'Files.fm','https://ru.files.fm/f/'+hash,image)
+ }
+}
 async function get(url){
  for(let j=0;j<6;j++){
   const u=new URL(url)
   const mail=(u.hostname==='cloud.mail.ru'&&u.pathname.startsWith('/public/'))||
    (/^cloclo\d+\.cloud\.mail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/weblink/view/'))||
    (/^cloclo\d+\.datacloudmail\.ru$/.test(u.hostname)&&u.pathname.startsWith('/public/view/'))
-  if(u.protocol!=="https:"||u.port||u.username||u.password||!(mail||/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
+  if(u.protocol!=="https:"||u.port||u.username||u.password||!(fmPage.test(u.href)||fmPreview.test(u.href)||mail||/^(drive\.google\.com|(?:[\w-]+\.)*googleusercontent\.com|(?:s\.)?fotora\.ru|(?:cdn\.)?pixsafe\.online|cloud-api\.yandex\.net|(?:[\w-]+\.)?disk\.yandex\.(ru|com)|[\w.-]+\.storage\.yandex\.net)$/.test(u.hostname)))throw Error("Неподдерживаемая ссылка")
   const r=await fetch(u.href,{redirect:'manual'})
   if(r.status>=300&&r.status<400&&r.headers.has('location')){url=new URL(r.headers.get('location'),u);continue}
   if(!r.ok)throw Error("Источник недоступен ("+r.status+"). Проверьте доступ по ссылке.")
@@ -53,7 +76,8 @@ async function list(link){
  const u=new URL(link),h=u.hostname
  let result=[]
  const add=(key,name,open,image)=>result.push({key,name,open,image})
- if(h==='drive.google.com'){
+ if(['ru.files.fm','files.fm','www.files.fm'].includes(h))await filesFmList(u,add)
+ else if(h==='drive.google.com'){
   const file=id=>add('g:'+id,'Google Диск','https://drive.google.com/file/d/'+id+'/view','https://drive.google.com/thumbnail?id='+id+'&sz=w1920')
   const folder=u.pathname.match(/folders\/([\w-]+)/)
   if(folder){
@@ -88,7 +112,7 @@ async function list(link){
    if(!data._embedded||!items.length||offset>=data._embedded.total)break
   }
  }else if(h==='s.fotora.ru'||h.endsWith('.googleusercontent.com'))add(link,h,link,link)
- else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Облака Mail, Fotora или Pixsafe")
+ else throw Error("Нужна ссылка Google Диска, Яндекс Диска, Облака Mail, Fotora, Files.fm или Pixsafe")
  if(!result.length)throw Error("Нет доступных снимков. Проверьте права доступа.")
  return result
 }

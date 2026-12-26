@@ -353,7 +353,7 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 </form></dialog></div>
 <div id="checks"><h1>Проверка снимков</h1>
 <section class="checkForm"><div><label for="links"><b>Ссылки на папки и снимки</b></label>
-<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe</small></div>
+<textarea id="links" rows="4" placeholder="Вставьте публичные ссылки"></textarea><small>Google Диск · Яндекс Диск · Облако Mail · Fotora · Pixsafe · Files.fm</small></div>
 <div class="checkPeriod"><b>Период зачёта</b><div id="range">
 <label>С <input type="date" id="fromDate" min="2000-01-01" max="2099-12-31"></label>
 <label>По <input type="date" id="toDate" min="2000-01-01" max="2099-12-31"></label>
@@ -1117,7 +1117,7 @@ async function analyze(f){
  const hit=cache.get(f.key)
  if(hit&&hit.until>Date.now())return hit.data
  let bmp
- if(f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
+ if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')||f.image.startsWith('https://cdn.pixsafe.online/')){
   try{
    const response=await fetch(f.image,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
    if(response.ok)bmp=await createImageBitmap(await response.blob())
@@ -1482,7 +1482,7 @@ async function showSnapshot(f){
  const image=$('snapshotImage')
  try{
   let blob
-  if(f.image.startsWith('https://s.fotora.ru/')){
+  if(f.key.startsWith('fm:')||f.image.startsWith('https://s.fotora.ru/')){
    try{
     const response=await fetch(f.image,{credentials:'omit',signal:AbortSignal.timeout(12000)})
     if(response.ok&&response.headers.get('content-type')?.startsWith('image/'))blob=await response.blob()
@@ -1757,7 +1757,7 @@ async function scanBatch(){
   for(const a of albums)a.failed=0
   displayAlbums();summary()
   let lastUpdate=0
-  const parallel=queue.some(({f})=>f.key.startsWith('mail:')||f.name==='Fotora'||f.name==='Pixsafe')?5:8
+  const parallel=queue.some(({f})=>f.key.startsWith('mail:')||f.key.startsWith('fm:')||f.name==='Fotora'||f.name==='Pixsafe')?5:8
   for(let pass=0;queue.length&&pass<2;pass++){
    if(pass){
     $('msg').textContent='Повторная загрузка снимков · '+queue.length
