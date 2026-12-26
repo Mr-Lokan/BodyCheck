@@ -257,6 +257,18 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
  #weekly #weekRows tr td:nth-child(2),#weekly #weekRows tr td:nth-child(3){text-align:center}
 }
 .hospitalFlag{display:block;width:fit-content;margin-top:4px;padding:3px 8px;border-radius:6px;background:#fff0cf;color:#804306;font-size:12px;font-weight:700}
+#showTotals{margin:12px 0 4px;width:100%}
+#scanTotals{width:min(94vw,710px);max-height:90dvh;padding:20px;color:var(--ink);overflow:auto}
+#scanTotals .flex{justify-content:space-between;align-items:center}
+#scanTotals h2{margin:0}
+#scanTotals table{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+#scanTotals :is(td,th){padding:9px 6px;text-align:center;white-space:normal;position:static}
+#scanTotals tr>:first-child{text-align:left}
+#scanTotals tr>:nth-last-child(-n+2){font-weight:700;color:var(--accent)}
+#scanTotals tfoot{background:var(--active);font-weight:700}
+#scanTotals small{display:block;color:var(--muted);font-weight:400}
+#scanTotals .note{margin:12px 0}
+@media(max-width:560px){#scanTotals{padding:12px}#scanTotals :is(td,th){font-size:13px;padding:8px 3px}#scanTotals .byShift{display:none}#scanTotals h2{font-size:18px}}
 </style>
 <header><div class="development">В разработке</div><div class="topbar">
 <a class="brand" href="#checks">BodyChek СМП</a>
@@ -327,7 +339,16 @@ th,#weekly th{background:var(--soft);color:var(--muted)}
 <div class="workspace" id="resultWorkspace"><section class="results"><div class="head"><h2>Результаты</h2>
 <div class="resultStats"><span>Снимки <b id="n">0</b></span><span>Зачтено <b id="ok">0</b></span><span>Перепроверить <b id="review">0</b></span><span>Баллы <b id="total">0</b></span></div></div>
 <div id="bar"></div><div class="resultScroll"><table><thead><tr><th>Снимок</th><th>Камера</th><th>Действие</th><th>Дата</th><th>Время</th><th>Смена</th><th>Итог</th><th>Баллы</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div></section>
+<div id="empty">После проверки здесь появятся снимки и начисленные баллы.</div><div id="foot" hidden></div>
+<button id="showTotals" type="button" aria-haspopup="dialog" aria-controls="scanTotals" hidden>Итоги проверки</button>
+<dialog id="scanTotals" aria-labelledby="totalsHeading">
+<div class="flex"><h2 id="totalsHeading">Итоги проверки</h2><button type="button" class="subtle" id="closeTotals">Закрыть</button></div>
+<p class="note" id="totalsScope"></p>
+<table aria-label="Зачтённые действия по всем ссылкам">
+<thead><tr><th>Действие</th><th class="byShift">День</th><th class="byShift">Обед</th><th class="byShift">Ночь</th><th>Всего</th><th>Баллы</th></tr></thead>
+<tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table>
+<p class="note" id="totalsNote"></p>
+</dialog></section>
 <aside id="snapshotDetails" hidden aria-labelledby="snapshotTitle"><div class="flex"><h2 id="snapshotTitle" tabindex="-1">Снимок</h2><button id="closeSnapshot" class="subtle" aria-label="Закрыть снимок">×</button></div>
 <p id="snapshotStatus" role="status"></p><img id="snapshotImage" alt="Выбранный снимок" hidden>
 <p class="note" id="snapshotFacts"></p>
@@ -1265,19 +1286,68 @@ function showImports(items){
  $('importDetails').open=false
 }
 function hospitalFlag(d){return d?.hospital&&d.action==='ПМП'}
-function summary(){
- let hospitals=0
- const counts=new Map;let points=0,ok=0,review=0
+function scanBreakdown(){
+ const groups=new Map(actions.map(name=>[name,[0,0,0,0,0]]))
+ const total=[0,0,0,0,0],periods=['День','Обед','Ночь']
+ let hospital=0,outside=0,pendingReview=0
  for(const f of files){
- const d=resultFor(f)
- if(!d){if(f.error)review++;continue}
- if(d.outside)continue
- const v=manual.get(f.key)??d.points
- if(v){if(hospitalFlag(d))hospitals++;ok++;points+=v;counts.set(d.action,(counts.get(d.action)||0)+1)}else if(!manual.has(f.key)&&!d.verified)review++
+  const d=resultFor(f)
+  if(!d){if(f.error)pendingReview++;continue}
+  if(d.outside){outside++;continue}
+  const value=manual.get(f.key)??d.points
+  if(!value){
+   if(!manual.has(f.key)&&!d.verified)pendingReview++
+   continue
+  }
+  const name=actions.includes(d.action)?d.action:'Без действия'
+  if(!groups.has(name))groups.set(name,[0,0,0,0,0])
+  if(hospitalFlag(d))hospital++
+  const shift=periods.indexOf(d.period)
+  for(const line of [groups.get(name),total]){
+   if(shift>=0)line[shift]++
+   line[3]++
+   line[4]+=value
+  }
  }
+ return {groups,total,hospital,outside,pendingReview}
+}
+function renderTotals(stats=scanBreakdown()){
+ const {groups,total,hospital,outside,pendingReview}=stats
+ const body=$('totalsBody'),foot=$('totalsSum')
+ body.replaceChildren();foot.replaceChildren()
+ function line(parent,name,values){
+  const row=parent.insertRow()
+  const label=document.createElement('th')
+  label.scope='row';label.textContent=name==='Отмена вызова'?'Отменённые ПМП':name
+  row.append(label)
+  if(name==='ПМП'&&hospital){
+   const note=document.createElement('small')
+   note.textContent='Из них, возможно, в больнице — '+hospital
+   label.append(note)
+  }
+  values.forEach((v,i)=>{
+   const cell=row.insertCell()
+   if(i<3)cell.className='byShift'
+   cell.textContent=v
+  })
+ }
+ for(const [name,values] of groups)line(body,name,values)
+ line(foot,'Итого',total)
+ const unknown=total[3]-total[0]-total[1]-total[2]
+ $('totalsScope').textContent='По всем ссылкам · Зачтено '+total[3]+' из '+files.length+' · '+total[4]+' б.'
+ $('totalsNote').textContent='Перепроверить — '+pendingReview+' · Вне периода — '+outside+' · Исключено — '+(files.length-total[3]-pendingReview-outside)+(unknown?' · Зачтено без смены — '+unknown:'')
+}
+$('showTotals').onclick=()=>{renderTotals();$('scanTotals').showModal()}
+$('closeTotals').onclick=()=>$('scanTotals').close()
+function summary(){
+ $('showTotals').hidden=!files.length||done!==files.length
+ const breakdown=scanBreakdown()
+ if($('scanTotals').open)renderTotals(breakdown)
+ const {total,groups,hospital:hospitals,pendingReview:review}=breakdown
+ const ok=total[3],points=total[4]
  $('total').textContent=points;prepareTransfer();$('ok').textContent=ok;$('review').textContent=review;$('n').textContent=files.length
  $('bar').style.width=(done/Math.max(1,files.length)*100)+'%'
- const stats=[...counts].map(([k,v])=>k+' · '+v+(k==='ПМП'&&hospitals?' (из них возможных в больнице — '+hospitals+')':'')).join('     |     ')
+ const stats=[...groups].filter(([,v])=>v[3]).map(([k,v])=>k+' · '+v[3]+(k==='ПМП'&&hospitals?' (из них возможных в больнице — '+hospitals+')':'')).join('     |     ')
  $('foot').hidden=!done;$('foot').textContent=(stats?stats+'   ':'')+'Дату, действие и баллы можно исправить в таблице. Изменённые строки остаются сверху.'
 }
 let selectedSnapshot,snapshotUrl
