@@ -466,6 +466,7 @@ body:has(#snapshotViewer[open]){overflow:hidden}
 <p>Время окончания одной смены задаёт начало следующей. Обед имеет приоритет и заканчивается в указанную минуту.</p>
 </div>
 <table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th></tr></thead><tbody id="scale"></tbody></table>
+<p>ПМП в больнице — 1 балл в любое время суток.</p>
 <p class="editOnly">Расписание и тарифы сохраняются в этом браузере. При пересчёте ручные правки отдельных снимков сохранятся. Ноль исключает действие из зачёта.</p>
 <p id="rateError" role="alert"></p>
 <div class="flex actions viewOnly"><button type="button" id="editRates">Редактировать</button></div>
@@ -1079,7 +1080,8 @@ function priced(d,correction,shift){
  const period=validTime(d.clock)?shiftFor(d.clock,hours):shift||'?'
  const rate=rates[action+' / '+period]
  const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&(validTime(d.clock)||!!shift))
- return {...d,action,period,verified,outside,points:verified&&!outside?rate:0}
+ const points=hospitalFlag(d,action)?1:rate
+ return {...d,action,period,verified,outside,points:verified&&!outside?points:0}
 }
 function resultFor(f){
  const correction=actionCorrections.get(f.key)
@@ -1377,7 +1379,7 @@ function showImports(items){
  $('importDetails').hidden=!items.length
  $('importDetails').open=false
 }
-function hospitalFlag(d){return d?.hospital&&d.action==='ПМП'}
+function hospitalFlag(d,action=d?.action){return d?.hospital&&action==='ПМП'}
 function scanBreakdown(){
  const groups=new Map(actions.map(name=>[name,[0,0,0,0,0]]))
  const total=[0,0,0,0,0],periods=['День','Обед','Ночь']
