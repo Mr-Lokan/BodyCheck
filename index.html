@@ -1073,7 +1073,7 @@ async function analyze(f){
  try{
   let p=pixels(1920,1080)
   data=check(p,width,windowed,smallHud)
-  if(!data.camera||!data.date||data.clock==='?'||data.action==='?'){
+  if(!data.camera||!data.date||data.clock==='?'||data.action==='?'||data.action==='Лечение'){
    // Preserve both edges and any borders for the second pass.
    const factor=Math.min(1080/bmp.height,3840/bmp.width)
    const w=Math.max(1,Math.round(bmp.width*factor)),h=Math.max(1,Math.round(bmp.height*factor))
