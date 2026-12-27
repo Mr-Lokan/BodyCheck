@@ -496,6 +496,15 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 @media(max-width:930px){.wGrid{grid-template-columns:1fr}.wRight{position:static}.wButtons{flex-wrap:wrap}.wButtons button{font-size:15px}.wBook{margin-bottom:10px}}
 .wSearch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}#warnOrigin{white-space:pre-line;max-height:175px;overflow:auto;color:#583888}#warnings [hidden]{display:none!important}.wGrid select{height:auto}.wGrid textarea{height:auto}.wGrid button{cursor:pointer}#warnings .prHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #warnRules{position:absolute;top:100%;left:0;right:0;z-index:10;border:1px solid #d6c1fa;background:white;border-radius:12px;box-shadow:0 10px 28px #30145a24;max-height:min(280px,38vh);overflow:auto;padding:6px}#warnRules button{display:block;width:100%;background:white;text-align:left;color:#2a1746;white-space:normal;font:500 16px/1.35 "Segoe UI",sans-serif;padding:9px;border:0;height:auto;box-shadow:none}#warnRules button:hover,#warnRules button.chosen{background:#f0e7ff;color:#6423c5}
+#rates{width:min(670px,96vw)}
+#rates .weekDays{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#rates .weekDays label{cursor:pointer;display:flex;align-items:center;gap:4px;padding:6px;background:white;border-radius:8px;border:1px solid #d6c6ef}
+#rates .weekDays label:has(:checked){background:#e8dcff;color:#521aa7}
+#rates .weekDays input{width:16px;height:16px;accent-color:#6528b9;margin:0}
+#rates th:nth-child(4){background:#213651;color:white}
+#rates th:last-child,#rates .weekend,.reviewRow small[data-period="Выходной"]{color:#521aa7;background:#e8dcff;border-radius:5px;padding:4px}
+#rates input[type=number]{width:min(12vw,74px);padding:5px}
+@media(max-width:520px){#rates th:last-child{white-space:normal;overflow-wrap:anywhere}#rates table{table-layout:fixed}#rates th:first-child{width:28%}#rates td,#rates th{font-size:12px;padding:5px 1px;overflow-wrap:anywhere}#rates .interval{display:flex;flex-wrap:wrap}}
 </style>
 <header><div class="topbar">
 <a class="brand" href="#checks"><svg viewBox="0 0 50 48"><path fill="#7631df" d="M15 3h14v13h13v14H29v13H15V30H2V16h13z"/><circle cx="34" cy="32" r="14" fill="#7225d5" stroke="white" stroke-width="2"/><path d="M27 32l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Body</b>Check</a>
@@ -667,7 +676,7 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 <p class="note" id="totalsNote"></p>
 <details><summary>Подробная таблица по сменам</summary>
 <table aria-label="Зачтённые действия по всем ссылкам">
-<thead><tr><th>Действие</th><th class="byShift">День</th><th class="byShift">Обед</th><th class="byShift">Ночь</th><th>Всего</th><th>Баллы</th></tr></thead>
+<thead><tr><th>Действие</th><th class="byShift">День</th><th class="byShift">Обед</th><th class="byShift">Ночь</th><th class="byShift">Выходной</th><th>Всего</th><th>Баллы</th></tr></thead>
 <tbody id="totalsBody"></tbody><tfoot id="totalsSum"></tfoot></table></details>
 </dialog></section>
 </div>
@@ -705,9 +714,13 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 <div class="interval"><b>День</b><input aria-label="Начало дня" type="time" id="dayStart" required>до<input aria-label="Конец дня" type="time" id="dayEnd" required></div>
 <div class="interval"><b>Обед</b><input aria-label="Начало обеда" type="time" id="lunchStart" required>до<input aria-label="Конец обеда" type="time" id="lunchEnd" required></div>
 <div class="interval"><b>Ночь</b><input aria-label="Начало ночи" type="time" id="nightStart" required>до<input aria-label="Конец ночи" type="time" id="nightEnd" required></div>
+<hr><b>Выходные дни</b>
+<div class="weekDays"><label><input type="checkbox" value="1">Пн</label><label><input type="checkbox" value="2">Вт</label><label><input type="checkbox" value="3">Ср</label><label><input type="checkbox" value="4">Чт</label><label><input type="checkbox" value="5">Пт</label><label><input type="checkbox" value="6">Сб</label><label><input type="checkbox" value="0">Вс</label></div>
+<div class="interval"><b>Выходной</b><input type="time" aria-label="Начало выходного" id="weekStart" required>до<input type="time" aria-label="Конец выходного" id="weekEnd" required></div>
+<p>Без отметок выходные отключены. Одинаковое время означает полные сутки. Интервал через полночь заканчивается на следующий день. В выбранные часы действует только тариф выходного.</p>
 <p>Время окончания одной смены задаёт начало следующей. Обед имеет приоритет и заканчивается в указанную минуту.</p>
 </div>
-<table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th></tr></thead><tbody id="scale"></tbody></table>
+<table><thead><tr><th>Действие</th><th>День</th><th>Обед</th><th>Ночь</th><th>Выходной</th></tr></thead><tbody id="scale"></tbody></table>
 <p class="editOnly">Расписание и тарифы сохраняются в этом браузере. При пересчёте ручные правки отдельных снимков сохранятся. Ноль исключает действие из зачёта.</p>
 <p id="rateError" role="alert"></p>
 <div class="flex actions viewOnly"><button type="button" id="editRates">Редактировать</button></div>
@@ -1267,12 +1280,12 @@ const actionOptions=[actions[0],hospitalRate,...actions.slice(1)]
 for(const a of actionOptions){
  const row=$('scale').insertRow()
  row.insertCell().textContent=a
- for(const shift of ['День','Обед','Ночь']){
+ for(const shift of ['День','Обед','Ночь','Выходной']){
   const key=a+' / '+shift,field=document.createElement('input')
   field.type='number';field.min=0;field.step=1;field.required=true;field.inputMode='numeric'
   field.setAttribute('aria-label',key);const display=document.createElement('span');display.className='viewOnly';field.className='editOnly'
   row.insertCell().append(display,field)
-  fields.set(key,field);defaults[key]=a===hospitalRate?1:Points(a,shift)
+  fields.set(key,field);defaults[key]=a===hospitalRate?1:Points(a,shift==='Выходной'?'День':shift)
  }
 }
 const standard={dayStart:'10:00',nightStart:'22:00',lunchStart:'14:00',lunchEnd:'15:00'}
@@ -1281,8 +1294,18 @@ function validHours(h){
  return h&&Object.keys(standard).every(k=>validTime(h[k]))&&h.dayStart!==h.nightStart&&h.lunchStart!==h.lunchEnd
 }
 function inside(t,a,b){return a<b?t>=a&&t<b:t>=a||t<b}
-function shiftFor(t,h){
+const weekendInputs=[...document.querySelectorAll('#rates .weekDays input')]
+function weekendAt(date,t,h){
+ if(!date||!h.days?.length)return false
+ const dow=new Date(date+'T00:00:00Z').getUTCDay()
+ const {weekStart:a,weekEnd:b,days}=h
+ if(a===b)return days.includes(dow)
+ if(a<b)return days.includes(dow)&&t>=a&&t<b
+ return t>=a&&days.includes(dow)||t<b&&days.includes((dow+6)%7)
+}
+function shiftFor(t,h,date){
  if(!validTime(t))return '?'
+ if(weekendAt(date,t,h))return 'Выходной'
  if(inside(t,h.lunchStart,h.lunchEnd))return 'Обед'
  return inside(t,h.dayStart,h.nightStart)?'День':'Ночь'
 }
@@ -1290,7 +1313,10 @@ let rates={...defaults},hours={...standard}
 try{
  const saved=JSON.parse(localStorage.getItem(rateKey))
  for(const k of fields.keys())if(validRate(saved?.[k]))rates[k]=saved[k]
- if(validHours(saved?.hours))hours=saved.hours
+ if(validHours(saved?.hours)){
+  hours=saved.hours
+  if(!Array.isArray(hours.days)||!validTime(hours.weekStart)||!validTime(hours.weekEnd))hours.days=[]
+ }
 }catch{}
 for(const [a,b] of [['dayStart','nightEnd'],['dayEnd','nightStart']]){
  $(a).oninput=()=>$(b).value=$(a).value
@@ -1301,9 +1327,15 @@ function fillRates(values,h){
  for(const key of Object.keys(standard))$(key).value=h[key]
  $('dayEnd').value=h.nightStart;$('nightEnd').value=h.dayStart
  $('hours').replaceChildren()
+ $('weekStart').value=h.weekStart||'00:00';$('weekEnd').value=h.weekEnd||'00:00'
+ for(const el of weekendInputs)el.checked=!!h.days?.includes(+el.value)
  for(const [cls,label,start,end] of [['day','День',h.dayStart,h.nightStart],['lunch','Обед',h.lunchStart,h.lunchEnd],['night','Ночь',h.nightStart,h.dayStart]]){
   const chip=document.createElement('span');chip.className=cls;chip.textContent=label+' '+start+'–'+end;$('hours').append(chip)
  }
+ const chip=document.createElement('span');chip.className='weekend'
+ const days=weekendInputs.filter(el=>el.checked).map(el=>el.parentNode.textContent).join(', ')
+ chip.textContent=days?'Выходные · '+days+' · '+(h.weekStart===h.weekEnd?'весь день':h.weekStart+'–'+h.weekEnd+(h.weekStart>h.weekEnd?' (+1 день)':'')):'Выходные отключены'
+ $('hours').append(chip)
  $('rateError').textContent=''
 }
 let fromDate='',toDate=''
@@ -1324,7 +1356,7 @@ function priced(d,correction,shift){
  const choice=correction?.action??actionLabel(d)
  const hospital=choice===hospitalRate
  const action=hospital?'ПМП':choice
- const period=validTime(d.clock)?shiftFor(d.clock,hours):shift||'?'
+ const period=validTime(d.clock)?shiftFor(d.clock,hours,d.date):shift||'?'
  const rate=rates[choice+' / '+period]
  const verified=validRate(rate)&&(!!correction||d.camera&&d.date&&(validTime(d.clock)||!!shift))
  return {...d,action,hospital,period,verified,outside,points:verified&&!outside?rate:0}
@@ -1348,6 +1380,8 @@ $('rateForm').onsubmit=e=>{
  e.preventDefault()
  if(!$('rates').classList.contains('editing'))return
  const draft=Object.fromEntries(Object.keys(standard).map(k=>[k,$(k).value]))
+ draft.days=weekendInputs.filter(el=>el.checked).map(el=>+el.value)
+ draft.weekStart=$('weekStart').value;draft.weekEnd=$('weekEnd').value
  if(!validHours(draft)){$('rateError').textContent='Начало и конец каждого интервала должны различаться.';return}
  const next={}
  for(const [k,f] of fields){
@@ -1736,8 +1770,8 @@ function showImports(items){
 function hospitalFlag(d){return d?.hospital&&d.action==='ПМП'}
 function actionLabel(d){return hospitalFlag(d)?hospitalRate:d.action}
 function scanBreakdown(){
- const groups=new Map(actions.map(name=>[name,[0,0,0,0,0]]))
- const total=[0,0,0,0,0],periods=['День','Обед','Ночь']
+ const groups=new Map(actions.map(name=>[name,[0,0,0,0,0,0]]))
+ const total=[0,0,0,0,0,0],periods=['День','Обед','Ночь','Выходной']
  let hospital=0,outside=0,pendingReview=0
  for(const f of files){
   const d=resultFor(f)
@@ -1749,11 +1783,11 @@ function scanBreakdown(){
    continue
   }
   const name=actions.includes(d.action)?d.action:'Без действия'
-  if(!groups.has(name))groups.set(name,[0,0,0,0,0])
+  if(!groups.has(name))groups.set(name,[0,0,0,0,0,0])
   if(hospitalFlag(d))hospital++
   const shift=periods.indexOf(d.period)
   for(const line of [groups.get(name),total]){
-   if(shift>=0)line[shift]++
+   if(shift>=0)line[shift===3?5:shift]++
    line[3]++
    line[4]+=value
   }
@@ -1836,15 +1870,15 @@ function renderTotals(stats=scanBreakdown()){
    note.textContent='Из них, возможно, в больнице — '+hospital
    label.append(note)
   }
-  values.forEach((v,i)=>{
-   const cell=row.insertCell()
-   if(i<3)cell.className='byShift'
+  ;[0,1,2,5,3,4].forEach((key,i)=>{
+   const v=values[key],cell=row.insertCell()
+   if(i<4)cell.className='byShift'
    cell.textContent=v
   })
  }
  for(const [name,values] of groups)line(body,name,values)
  line(foot,'Итого',total)
- const unknown=total[3]-total[0]-total[1]-total[2]
+ const unknown=total[3]-total[0]-total[1]-total[2]-total[5]
  $('totalsScope').textContent='По всем ссылкам · Зачтено '+total[3]+' из '+files.length+' · '+total[4]+' б.'
  $('totalsNote').textContent='Перепроверить — '+pendingReview+' · Вне периода — '+outside+' · Исключено — '+(files.length-total[3]-pendingReview-outside)+(unknown?' · Зачтено без смены — '+unknown:'')
 }
@@ -2126,7 +2160,7 @@ function renderRow(f){
    shift.dataset.field='shift'
    shift.setAttribute('aria-label','Смена для снимка '+f.num)
    shift.add(new Option('Выбрать смену',''))
-   for(const period of ['День','Обед','Ночь'])shift.add(new Option(period,period))
+   for(const period of ['День','Обед','Ночь','Выходной'])shift.add(new Option(period,period))
    shift.value=shiftCorrections.get(f.key)||''
    shift.toggleAttribute('data-corrected',!!shift.value)
    shift.onchange=()=>{
