@@ -449,7 +449,7 @@ function locateHud(src,w,h,base,nativeWindow=false,chat=w===1920?latestMedicalCh
 
  cameraLoop:for(const dot of dots){
   for(const s of scales(dot.size,10)){
-   for(const dist of [211,230,416,301,386,206]){
+   for(const dist of [211,230,416,301,386,325,574,206]){
     const x=dot.x-dist*s
     if(x<0)continue
     patch(x-4*s,dot.y-10*s,70,794,69,33,s)
@@ -464,7 +464,7 @@ function locateHud(src,w,h,base,nativeWindow=false,chat=w===1920?latestMedicalCh
   const [t,W,H,stride]=templates.cam
   for(const dot of dots.slice(0,10)){
    let best=.58,candidate
-   for(const dist of [211,230,416,301,386]){
+   for(const dist of [211,230,416,301,386,325,574]){
     for(let q=Math.max(55,Math.round(dot.size*10)-17);q<=Math.min(205,Math.round(dot.size*10)+17);q++){
      const s=q/100,x=dot.x-dist*s
      if(x<1)continue
@@ -485,10 +485,10 @@ function locateHud(src,w,h,base,nativeWindow=false,chat=w===1920?latestMedicalCh
    if(Score(buf,'cam',74,801,3)>.8){camera=true;anchor=candidate;break}
   }
  }
- if(nativeWindow&&anchor?.dist!==230&&anchor?.dist!==416)return null
+ if(nativeWindow&&![230,416,325,574].includes(anchor?.dist))return null
  if(!chat&&anchor){
   const x=anchor.x-(anchor.dist+74)*anchor.s
-  const y=anchor.y-([386,416].includes(anchor.dist)?528:804)*anchor.s
+  const y=anchor.y-([386,416,574].includes(anchor.dist)?528:804)*anchor.s
   patch(x+20*anchor.s,y+220*anchor.s,20,220,630,270,anchor.s)
   chat=latestMedicalChat(buf,w===1913)
  }
@@ -521,7 +521,14 @@ function locateHud(src,w,h,base,nativeWindow=false,chat=w===1920?latestMedicalCh
  }
  if(anchor&&(!date||clock==='?'||!base.camera)){
   const {x,y,s,dist}=anchor
-  if(dist===416){
+  if(dist===325||dist===574){
+   // Wide minimap in a window: clock and date can be scaled separately from bodycam.
+   const offset=dist===574?270:0
+   scanTime:for(const z of [1,.97,.965,.96,.98,.99,1.01])
+    for(const dx of [33,28,30,32,34,29,31,27])
+     for(const dy of [154,155,153,156,157,158,159,160])
+      if(timeAt(x+dx*s,y+(dy+offset)*s,z*s))break scanTime
+  }else if(dist===416){
    expandedTime:for(const z of [1,.97,.965,.96,.98])for(const dx of [32,33,34])for(const dy of [425,424,426,423,427])if(timeAt(x+dx,y+dy,z))break expandedTime
   }else timeAt(x+33*s,y+(dist===386?436:160)*s,s)
  }
