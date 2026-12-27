@@ -437,10 +437,35 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 @media(max-width:1230px){#progressInfo{display:block;font-size:12px}#periodToggle{margin-left:0}}
 @media(max-width:960px){#progressInfo{width:100%;order:5;display:flex;align-items:center;gap:6px}#progressTrack{flex:1}#periodToggle{margin-left:auto}}
 @media(min-width:961px) and (max-height:800px){#reviewPanel #snapshotViewer{gap:5px}#editCard{padding:4px 9px}#film button{max-height:47px}#reviewGrid{--height:max(505px,calc(100dvh - 200px))}}
+
+#promo{padding-bottom:24px}
+.prHead,.prFields,.prNumbers{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#promo section{padding:clamp(14px,1.6vw,26px);margin:0;min-width:0}
+.prFields,.prNumbers{align-items:end}
+.prFields label,.prNumbers label{flex:1;min-width:155px;font-size:14px;font-weight:600}
+#promo :is(input:not([type=checkbox]),select){border:1px solid #d0bfea;background:white;border-radius:8px;padding:9px;font:inherit;color:var(--ink);width:100%;display:block;margin-top:5px;min-height:42px}
+#promo #prDelta{width:110px;display:inline-block;margin-left:10px}
+.prGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:18px}
+#promo h2{margin:0 0 10px}
+#promo td,#promo th{text-align:center;padding:9px;font-size:14px}
+#promo td:first-child,#promo td:last-child{white-space:nowrap}
+#prRules .selected{background:#eee4ff;font-weight:700;color:#5524ae}
+#promo a{color:var(--accent)}
+#prState,#prDeadline{border-radius:9px;background:#f3edff;padding:8px 12px;color:#5520a4}
+#prState[data-ready=true]{background:#e4f8eb;color:#18612e}
+#prDeadline{margin:12px 0}
+#prDeadline.late,#prMessage{color:#a5450b}
+#prProgress progress{display:block;width:100%;height:12px;margin:5px 0 14px;accent-color:var(--accent)}
+#promo input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle}
+#promo .note{font-size:14px}
+#promo .prNumbers{margin:14px 0}
+@media(max-width:1450px){.topbar{gap:12px}.topbar .tabs a{padding-inline:9px}}
+@media(max-width:1100px){.prGrid{grid-template-columns:1fr}.topbar{gap:9px}}
+@media(max-width:620px){.topbar .tabs a{font-size:13px;padding:6px}.topbar .tabs{gap:2px}}
 </style>
 <header><div class="topbar">
 <a class="brand" href="#checks"><svg viewBox="0 0 50 48"><path fill="#7631df" d="M15 3h14v13h13v14H29v13H15V30H2V16h13z"/><circle cx="34" cy="32" r="14" fill="#7225d5" stroke="white" stroke-width="2"/><path d="M27 32l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Body</b>Check</a>
-<nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a></nav>
+<nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a><a id="promoLink" href="#promo">Повышения</a></nav>
 <div id="progressInfo">Прогресс проверки: <b id="progressLabel">0 из 0 (0%)</b><div id="progressTrack"></div></div>
 <button id="periodToggle" title="Период зачёта" aria-label="Период зачёта"><span id="todayLabel"></span></button>
 <a id="archiveLogin" href="/login" hidden>Войти в архив</a>
@@ -496,6 +521,40 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 <p id="positionError" role="alert"></p>
 <div class="flex"><button type="button" id="cancelPosition" class="subtle">Отмена</button><button id="createPosition">Добавить</button></div>
 </form></dialog></div>
+<div id="promo" hidden>
+<div class="prHead"><h1>Повышения</h1><button id="prCopy" class="subtle">Скопировать итог</button></div>
+<section class="prFields">
+<label>Сотрудник или статик<input id="prId" list="prRoster" placeholder="Имя или #статик" autocomplete="off"><datalist id="prRoster"></datalist></label>
+<label>Текущий ранг<select id="prRank"></select></label>
+<label>Дата получения ранга · МСК<input id="prStart" type="datetime-local"></label>
+<label>Источник<select id="prSource"><option value="scan">Текущая проверка</option><option value="archive">Архив недельников</option><option value="manual">Ручной ввод</option></select></label>
+<button id="prReload">Обновить</button>
+</section>
+<div class="prGrid">
+<section><div class="prHead"><h2 id="prTitle"></h2><b id="prState"></b></div>
+<div id="prDeadline"></div>
+<div id="prProgress"></div>
+<div id="prExamBlock"><label><input type="checkbox" id="prExam"> Экзамен сдан</label> <a href="https://discord.com/channels/1538939092929216603/1540789159529029742" target="_blank" rel="noopener">Экзамен ↗</a>
+<br><label><input type="checkbox" id="prTest"> Вступительный тест пройден</label> <a href="https://discord.com/channels/1538939092929216603/1542668021863026820" target="_blank" rel="noopener">Тест ↗</a></div>
+<p id="prDetail" class="note"></p>
+<div id="prManual" class="prNumbers">
+<label>ПМП вне больницы<input id="prAid" type="number" min="0" value="0"></label>
+<label>Лечение и вакцинация<input id="prMed" type="number" min="0" value="0"></label>
+<label>Баллы за всю работу<input id="prPoints" type="number" min="0" value="0"></label>
+</div>
+<div id="prExtra"><label><input type="checkbox" id="prMore"> Подтверждаю другую дополнительную работу</label>
+<p class="note">Дополнительно учитываются ПМП и процедуры сверх нормы, таблетки и медкарты. Для медкарт нужна <a href="https://discord.com/channels/1538939092929216603/1541123814572957857" target="_blank" rel="noopener">квалификация терапевта ↗</a>.</p></div>
+<div id="prAdjustment"><label>Поправка к баллам (±) <input type="number" id="prDelta" value="0" step="1"></label></div>
+<p id="prMessage" role="status"></p><p class="note" id="prScope"></p>
+</section>
+<section><h2>Условия повышения</h2>
+<div style="overflow:auto"><table><thead><tr><th>Ранг</th><th>ПМП</th><th>Лечение + вакцины</th><th>Баллы</th><th>Срок</th></tr></thead><tbody id="prRules"></tbody></table></div>
+<p>Для 3 → 4 также нужны экзамен и вступительный тест. Для 1 → 2 и 2 → 3 указаны только сроки.</p>
+<p><strong>ПМП в больнице полностью исключаются</strong> из количества и баллов. Обязательная работа входит в общую сумму один раз.</p>
+<a href="https://discord.com/channels/1538939092929216603/1545388430060421150" target="_blank" rel="noopener">Система баллов ↗</a> · <a href="https://forum.russia.online/threads/bol-nitsa-ustav.46370/" target="_blank" rel="noopener">Устав, п. 3.6.1 ↗</a>
+</section></div>
+<p class="note">Расчёт не меняет ранг и недельники. Дата, отметки и ручные значения сохраняются в этом браузере по статику и рангу. При смене источника поправку нужно указать заново.</p>
+</div>
 <div id="checks"><div id="checkTop"><div><h1>Проверка снимков</h1>
 <div id="linkLine"><div id="linkBox"><textarea id="links" rows="1" aria-label="Ссылки на папки и снимки" placeholder="Вставьте одну или несколько ссылок"></textarea></div></div></div></div>
 <button id="rules">Как считаются баллы</button>
@@ -1106,8 +1165,8 @@ function ensureArchive(){
  if(!archiveReady&&!archiveLoading)loadWeek($('weekDate').value||todayISO())
 }
 function openTab(){
- const tab=['team','weekly'].includes(location.hash.slice(1))?location.hash.slice(1):'checks'
- for(const id of ['checks','team','weekly']){
+ const tab=['team','weekly','promo'].includes(location.hash.slice(1))?location.hash.slice(1):'checks'
+ for(const id of ['checks','team','weekly','promo']){
   $(id).hidden=id!==tab
   const link=$(id+'Link')
   if(id===tab)link.setAttribute('aria-current','page')
@@ -1474,7 +1533,7 @@ function importGroups(){
   if(!date||date<fromDate||(toDate&&date>toDate))continue
   const day=monday(date)
   if(!groups.has(day))groups.set(day,[])
-  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,camera:d.camera,points,edited:editedRow(f)||!d.date})
+  groups.get(day).push({key:f.key,open:f.open,source:f.source,date,clock:d.clock,period:d.period,action:d.action,hospital:!!hospitalFlag(d),camera:d.camera,points,edited:editedRow(f)||!d.date})
  }
  return groups
 }
@@ -1511,7 +1570,7 @@ function transferPlan(){
  const items=batch.filter(x=>x.points||log.has(x.key))
  const changes=items.filter(item=>{
   const old=log.get(item.key)
-  return !old||old.points!==item.points||old.action!==item.action||old.date!==item.date||old.period!==item.period
+  return !old||old.points!==item.points||old.action!==item.action||old.date!==item.date||old.period!==item.period||old.hospital!==item.hospital
  })
  return {id,player,day,items,key,data,row,log,changes}
 }
@@ -2351,4 +2410,172 @@ $('run').onclick=async e=>{
 
 
 if(new URLSearchParams(location.search).get('rates')==='1')$('rules').click()
+// Promotion checks use shot-level records only. Weekly totals cannot distinguish hospital aid.
+const promoRules=[[0,0,0,24],[0,0,0,48],[40,0,0,72],[50,5,250,96],[60,10,300,144],[70,15,350,192],[80,20,400,240],[100,25,500,312]]
+function promoStep(rank){return rank+' → '+(rank+1)}
+function promoTime(date,time){return Date.parse(date+'T'+time+':00+03:00')}
+function promoCounts(items,start,end){
+ const result={aid:0,med:0,points:0,pills:0,hospital:0,unknown:0,missing:0,other:0}
+ const unique=new Map(items.map(x=>[x.key,x]))
+ for(const x of unique.values()){
+  if(!Number.isSafeInteger(x.points)||x.points<=0)continue
+  if(start){
+   const at=validTime(x.clock)?promoTime(x.date,x.clock):NaN
+   if(!Number.isFinite(at)){result.missing++;continue}
+   if(at<start||at>end){result.other++;continue}
+  }
+  if(x.action==='ПМП в больнице'||x.hospital===true){result.hospital++;continue}
+  if(x.action==='ПМП'){
+   if(x.hospital!==false){result.unknown++;continue}
+   result.aid++
+  }
+  if(x.action==='Лечение'||x.action==='Вакцинация')result.med++
+  if(x.action==='Таблетки')result.pills++
+  result.points+=x.points
+ }
+ return result
+}
+function setupPromotions(){
+ const rank=$('prRank'),source=$('prSource'),player=$('prId'),start=$('prStart')
+ const keys=['prStart','prExam','prTest','prMore','prAid','prMed','prPoints']
+ const number=id=>Number.isSafeInteger($(id).valueAsNumber)?$(id).valueAsNumber:0
+ const playerId=()=>{
+  const text=player.value.trim().replace(/^#/,'')
+  return roster.find(([name])=>name.toLowerCase()===text.toLowerCase())?.[1]||text
+ }
+ const storageKey=()=> 'bodycheck.promotion.v1.'+playerId()+'.'+rank.value
+ const message=t=>$('prMessage').textContent=t
+ let rows=[],request=0,loaded=false,summaryText='',note=''
+ for(const [name,id] of roster)$('prRoster').append(new Option(name+' · #'+id,id))
+ promoRules.forEach(([aid,med,points,hours],i)=>{
+  rank.add(new Option(promoStep(i+1),i+1))
+  const row=$('prRules').insertRow()
+  for(const value of [promoStep(i+1),aid||'—',med||'—',points||'—',hours/24+' д. · '+hours+' ч.'])row.insertCell().textContent=value
+ })
+ rank.value='3'
+ const read=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
+ function save(){
+  if(!/^\d+$/.test(playerId()))return
+  try{localStorage.setItem(storageKey(),JSON.stringify(Object.fromEntries(keys.map(id=>[id,read(id)]))))}
+  catch{message('Не удалось сохранить изменения в браузере.')}
+ }
+ function restore(){
+  let saved
+  try{if(/^\d+$/.test(playerId()))saved=JSON.parse(localStorage.getItem(storageKey()))}catch{}
+  for(const id of keys){
+   if($(id).type==='checkbox')$(id).checked=saved?.[id]===true
+   else $(id).value=saved?.[id]??(id==='prStart'?'':'0')
+  }
+  $('prDelta').value=0
+  refresh()
+ }
+ function interval(){
+  const begin=start.value?Date.parse(start.value+':00+03:00'):0
+  return [begin,begin+promoRules[rank.value-1][3]*3600000]
+ }
+ function calculate(){
+  const r=Number(rank.value),[a,m,p,h]=promoRules[r-1],manualMode=source.value==='manual'
+  const [begin,end]=interval()
+  const expired=!!begin&&Date.now()>end
+  const c=promoCounts(rows,begin,end)
+  const aid=manualMode?number('prAid'):c.aid,med=manualMode?number('prMed'):c.med
+  const raw=manualMode?number('prPoints'):c.points
+  const delta=p?number('prDelta'):0,points=raw+delta
+  const extra=aid>a||med>m||c.pills>0||read('prMore')
+  const name=roster.find(x=>String(x[1])===playerId())?.[0]
+  const title=promoStep(r)+' ранг'+(name?' · '+name:'')
+  $('prTitle').textContent=title
+  Array.from($('prRules').rows).forEach((tr,i)=>tr.classList.toggle('selected',i===r-1))
+  $('prExamBlock').hidden=r!==3
+  $('prManual').hidden=!manualMode||!a
+  $('prExtra').hidden=$('prAdjustment').hidden=!p
+  $('prDeadline').classList.toggle('late',expired)
+  const due=begin?new Date(end).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'})+' МСК':''
+  $('prDeadline').textContent='Срок '+h+' ч.'+(begin?' · до '+due+' · '+(expired?'Срок истёк':'Осталось '+Math.ceil((end-Date.now())/3600000)+' ч.'):' · Укажите дату получения ранга')
+  const lines=[],missing=[]
+  $('prProgress').replaceChildren()
+  function goal(label,value,target){
+   if(!target)return
+   const line=label+' — '+value+' / '+target+(value<target?' · осталось '+(target-value):' ✓')
+   lines.push(line)
+   if(value<target)missing.push(label)
+   const meter=document.createElement('progress')
+   meter.max=target;meter.value=Math.max(0,value);meter.setAttribute('aria-label',label)
+   $('prProgress').append(line,meter)
+  }
+  goal('ПМП',aid,a);goal('Лечение и вакцинация',med,m);goal('Баллы',points,p)
+  function condition(label,ok){lines.push(label+(ok?' ✓':' — требуется'));if(!ok)missing.push(label)}
+  if(r===3){condition('Экзамен',read('prExam'));condition('Вступительный тест',read('prTest'))}
+  if(p)condition('Дополнительная работа',extra)
+  const invalid=(manualMode&&[aid,med,raw].some(x=>x<0))||points<0||[...(manualMode?['prAid','prMed','prPoints']:[]),...(p?['prDelta']:[])].some(id=>!$(id).validity.valid)
+  const state=!a?'Только срок':invalid?'Проверьте числа':!loaded?'Нет данных':missing.length?'Не все условия выполнены':!begin?'Уточните период':expired?'Нормы выполнены · срок истёк':'Нормы выполнены'
+  $('prState').textContent=state
+  $('prState').dataset.ready=state==='Нормы выполнены'
+  $('prDetail').textContent=!a?'Нормы работы для этого ранга не указаны.':[
+   p?'Баллы за работу '+raw+' · поправка '+(delta>0?'+':'')+delta:'',
+   p?'Дополнительная работа '+(extra?'подтверждена':'ещё нужна'):'',
+   manualMode?'Вводите только работу за нужный период без больничных ПМП и баллов за них.':'Исключено ПМП в больнице — '+c.hospital+' · вне срока — '+c.other,
+   c.unknown?'Старые ПМП без отметки о месте — '+c.unknown+'. Они исключены вместе с баллами. Для уточнения используйте ручной ввод.':'',
+   c.missing?'Без даты или времени — '+c.missing+'. Не учтены.':''
+  ].filter(Boolean).join('. ')
+  $('prScope').textContent=note
+  summaryText=[title+(playerId()?' · #'+playerId():''),state,$('prDeadline').textContent,...lines,$('prDetail').textContent,note].join('\n')
+  $('prCopy').disabled=invalid||(!loaded&&!!a)
+ }
+ async function refresh(){
+  const id=++request
+  rows=[];loaded=false;note='';message('')
+  if(source.value==='scan'){
+   rows=files.flatMap(f=>{
+    const d=resultFor(f)
+    return !d||d.outside?[]:[{...d,key:f.key,hospital:!!hospitalFlag(d),points:manual.get(f.key)??d.points}]
+   })
+   loaded=!!rows.length&&!scanning
+   note=scanning?'Проверка продолжается. После завершения обновите расчёт.':rows.length?'Используется текущая проверка с учётом выбранного периода. Убедитесь, что все ссылки относятся к этому сотруднику.':'Сначала проверьте ссылки или выберите другой источник.'
+  }else if(source.value==='manual'){loaded=true;note='Ручные значения заменяют автоматический подсчёт.'}
+  else{
+   const [begin,end]=interval()
+   if(!/^\d+$/.test(playerId())||!begin){note='Для архива нужны статик и дата получения ранга.';calculate();return}
+   note='Загружаю недельники…';calculate()
+   const day=t=>new Date(t+10800000).toISOString().slice(0,10)
+   try{
+    const list=await apiDB('list')
+    const weeks=list.weeks.filter(w=>w>=monday(day(begin))&&w<=monday(day(end)))
+    const shots=[]
+    for(const week of weeks){
+     if(id!==request)return
+     const data=await apiDB('read',{week})
+     shots.push(...(data.values[playerId()]?.imports||[]))
+    }
+    if(id!==request)return
+    rows=shots;loaded=!!shots.length
+    note='Снимков в недельниках — '+shots.length+'. Учтены только перенесённые снимки. Ручные итоги недель не добавляются.'
+   }catch(e){if(id!==request)return;note=e.message}
+  }
+  calculate()
+ }
+ function choose(){
+  const person=roster.find(x=>String(x[1])===playerId())
+  if(person&&person[2]>=1&&person[2]<=8)rank.value=String(person[2])
+  restore()
+  if(person&&person[2]>8)message('В составе ранг '+person[2]+'. Правила заканчиваются на 9 ранге. Выберите переход для проверки вручную.')
+ }
+ player.onchange=choose
+ rank.onchange=restore
+ source.onchange=()=>{$('prDelta').value=0;refresh()}
+ $('prReload').onclick=refresh
+ for(const id of [...keys,'prDelta'])$(id).onchange=()=>{save();if(id==='prStart')refresh();else calculate()}
+ $('prCopy').onclick=async()=>{
+  calculate()
+  try{await navigator.clipboard.writeText(summaryText);message('Итог скопирован.')}catch{message(summaryText)}
+ }
+ function show(){
+  if(location.hash!=='#promo')return
+  if(!player.value&&$('targetId').value){player.value=$('targetId').value;choose()}else refresh()
+ }
+ window.addEventListener('hashchange',show)
+ show()
+}
+setupPromotions()
+
 </script></html>
