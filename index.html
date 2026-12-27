@@ -1501,6 +1501,10 @@ function gameBounds(bmp){
  return {x,y,w:w-x-r,h:h-y-b}
 }
 function readResolution(bmp){
+ if(bmp.width===1920&&bmp.height===810){
+  const d=readFrame(bmp,true)
+  if(d)return d
+ }
  const full={x:0,y:0,w:bmp.width,h:bmp.height}
  const box=gameBounds(bmp)
  const cropped=(box.w!==full.w||box.h!==full.h)&&box.w>=480&&box.h>=270
@@ -1564,7 +1568,7 @@ function readResolution(bmp){
  }
  return best
 }
-function readFrame(bmp){
+function readFrame(bmp,wideOnly=false){
  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080
  const ctx=canvas.getContext('2d',{willReadFrequently:true});const windowed=bmp.width===1920&&bmp.height===1061
  const smallHud=bmp.width>=1598&&bmp.width<=1600&&bmp.height>=899&&bmp.height<=900
@@ -1585,6 +1589,17 @@ function readFrame(bmp){
  }
  let data
  try{
+  if(wideOnly){
+   const raw=document.createElement('canvas')
+   raw.width=1920;raw.height=810
+   const native=raw.getContext('2d',{willReadFrequently:true})
+   native.drawImage(bmp,0,0)
+   const d=ultraWindow(pixels(1920,810,native))
+   raw.width=0
+   if(!d||d.action==='?')return null
+   if(d.action==='ПМП')d.hospital=hospitalMap(pixels(1920,1080))
+   return d
+  }
   if(bmp.width>=1880&&bmp.width<=1920&&bmp.height>=1000&&bmp.height<=1080){
    const raw=document.createElement('canvas')
    raw.width=1920;raw.height=1080
