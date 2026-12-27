@@ -2,10 +2,10 @@ import {loginPage} from './server.mjs'
 import {request as httpsRequest} from 'node:https'
 
 // Only the existing BodyCheck archive and its own sign-in routes are shared.
-// The browser stays on the Render origin. No redirects to the storage host.
+// The browser stays on the deployment origin. No redirects to the storage host.
 const upstream='bodycheck-lokan.transparenttoast1024.chatgpt.site'
 const routes=new Set(['GET /login','POST /login','POST /archive','POST /bodycheck-logout'])
-export function sharedArchive(req,res,path,body){
+export function sharedArchive(req,res,path,body,domain){
  if(!routes.has(req.method+' '+path))return false
  const showLogin=async message=>{
   const page=loginPage(message)
@@ -13,7 +13,7 @@ export function sharedArchive(req,res,path,body){
   res.end(await page.text())
  }
  const origin=req.headers.origin
- if(req.method==='POST'&&((origin&&origin!=='https://bodycheck-lokan.onrender.com')||
+ if(req.method==='POST'&&((origin&&origin!=='https://'+domain)||
     !['same-origin','none',undefined].includes(req.headers['sec-fetch-site']))){
   if(path==='/login')void showLogin('Браузер не подтвердил адрес отправки. Откройте сайт в обычной вкладке и повторите вход.')
   else res.writeHead(403).end()
