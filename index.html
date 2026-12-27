@@ -465,7 +465,7 @@ body:has(#snapshotViewer.expanded){overflow:hidden}
 </style>
 <header><div class="topbar">
 <a class="brand" href="#checks"><svg viewBox="0 0 50 48"><path fill="#7631df" d="M15 3h14v13h13v14H29v13H15V30H2V16h13z"/><circle cx="34" cy="32" r="14" fill="#7225d5" stroke="white" stroke-width="2"/><path d="M27 32l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Body</b>Check</a>
-<nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a><a id="promoLink" href="#promo">Повышения</a></nav>
+<nav class="tabs" aria-label="Разделы"><a id="checksLink" href="#checks">Проверка</a><a id="teamLink" href="#team">Состав</a><a id="weeklyLink" href="#weekly">Недельный отчёт</a><a id="promoLink" hidden href="#promo">Повышения</a></nav>
 <div id="progressInfo">Прогресс проверки: <b id="progressLabel">0 из 0 (0%)</b><div id="progressTrack"></div></div>
 <button id="periodToggle" title="Период зачёта" aria-label="Период зачёта"><span id="todayLabel"></span></button>
 <a id="archiveLogin" href="/login" hidden>Войти в архив</a>
@@ -1164,8 +1164,10 @@ $('currentWeek').onclick=()=>loadWeek(todayISO())
 function ensureArchive(){
  if(!archiveReady&&!archiveLoading)loadWeek($('weekDate').value||todayISO())
 }
+const promotionsEnabled=false
+$('promoLink').hidden=!promotionsEnabled
 function openTab(){
- const tab=['team','weekly','promo'].includes(location.hash.slice(1))?location.hash.slice(1):'checks'
+ const tab=(promotionsEnabled?['team','weekly','promo']:['team','weekly']).includes(location.hash.slice(1))?location.hash.slice(1):'checks'
  for(const id of ['checks','team','weekly','promo']){
   $(id).hidden=id!==tab
   const link=$(id+'Link')
@@ -2576,6 +2578,6 @@ function setupPromotions(){
  window.addEventListener('hashchange',show)
  show()
 }
-setupPromotions()
+if(promotionsEnabled)setupPromotions()
 
 </script></html>
