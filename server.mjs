@@ -105,8 +105,25 @@ async function list(link){
   const file=id=>add('g:'+id,'Google Диск','https://drive.google.com/file/d/'+id+'/view','https://drive.google.com/thumbnail?id='+id+'&sz=w1920')
   const folder=u.pathname.match(/folders\/([\w-]+)/)
   if(folder){
-   const s=await (await get('https://drive.google.com/embeddedfolderview?id='+folder[1]+(u.searchParams.has('resourcekey')?'&resourcekey='+encodeURIComponent(u.searchParams.get('resourcekey')):''))).text()
-   for(const m of s.matchAll(/https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\//g))file(m[1])
+   const queue=[[folder[1],u.searchParams.get('resourcekey')]],seen=new Set([folder[1]]),files=new Set()
+   for(let i=0;i<queue.length;){
+    const batch=queue.slice(i,i+4)
+    i+=batch.length
+    const pages=await Promise.all(batch.map(async ([id,key])=>{
+     const url='https://drive.google.com/embeddedfolderview?id='+id+(key?'&resourcekey='+encodeURIComponent(key):'')
+     return (await get(url)).text()
+    }))
+    for(const html of pages){
+     for(const m of html.matchAll(/https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\//g))files.add(m[1])
+     for(const m of html.matchAll(/href="https:\/\/drive\.google\.com\/drive\/folders\/([\w-]+)([^"]*)"/g)){
+      if(seen.has(m[1]))continue
+      if(seen.size>=100)throw Error('Слишком много вложенных папок. Добавьте ссылки на подпапки отдельно.')
+      seen.add(m[1])
+      queue.push([m[1],new URLSearchParams(m[2].replaceAll('&amp;','&')).get('resourcekey')])
+     }
+    }
+   }
+   files.forEach(file)
   }else{const id=u.pathname.match(/\/d\/([\w-]+)/)?.[1]||u.searchParams.get('id');if(id&&/^[\w-]+$/.test(id))file(id)}
  }else if(['pixsafe.online','www.pixsafe.online'].includes(h)&&/^\/i\/[\w-]+\/?$/.test(u.pathname)){
   const id=u.pathname.split('/')[2]

@@ -1501,7 +1501,7 @@ function gameBounds(bmp){
  return {x,y,w:w-x-r,h:h-y-b}
 }
 function readResolution(bmp){
- if(bmp.width===1920&&bmp.height===810){
+ if(bmp.width===1920&&(bmp.height===810||bmp.height===804)){
   const d=readFrame(bmp,true)
   if(d)return d
  }
@@ -1593,10 +1593,15 @@ function readFrame(bmp,wideOnly=false){
    const raw=document.createElement('canvas')
    raw.width=1920;raw.height=810
    const native=raw.getContext('2d',{willReadFrequently:true})
-   native.drawImage(bmp,0,0)
-   const d=ultraWindow(pixels(1920,810,native))
+   const shortWindow=bmp.height===804
+   native.drawImage(bmp,0,810-bmp.height)
+   let d=ultraWindow(pixels(1920,810,native),shortWindow)
+   if(!d&&shortWindow){
+    native.drawImage(bmp,2,-2)
+    d=ultraWindow(pixels(1920,810,native),true)
+   }
    raw.width=0
-   if(!d||d.action==='?')return null
+   if(!d||(!shortWindow&&d.action==='?'))return null
    if(d.action==='ПМП')d.hospital=hospitalMap(pixels(1920,1080))
    return d
   }
